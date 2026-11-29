@@ -7,10 +7,10 @@ license = "MIT"
 rust-version = "1.85"
 
 [dependencies]
-# 固定在 API 稳定的 0.31：0.37 把 App::update 改成 App::ui、
-# 并把 SidePanel/TopBottomPanel 合并为统一的 Panel，改动面太大
-eframe = "0.31"
-egui = "0.31"
+# 界面：wry 承载 `ui/` 下的 HTML/CSS/JS（视觉基准是 demo/index.html）。
+# 依赖方向：Rust 只做后端，通过 IPC 命令与页面通信；页面不执行 git。
+wry = "0.58"
+tao = "0.38"
 
 # 配置与序列化
 serde = { version = "1.0.229", features = ["derive"] }
@@ -22,9 +22,24 @@ keyring = "4.2.0"
 # 路径定位
 dirs = "7.0.0"
 
+# 平台 API（issue 管理）：阻塞式 HTTPS + rustls，不引 OpenSSL
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "json"] }
+
 # 错误
 anyhow = "1.0.105"
 thiserror = "2"
+
+# macOS 原生窗口修饰：毛玻璃（NSVisualEffectView）与红绿灯位置
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
+objc2-app-kit = { version = "0.3", features = [
+    "NSButton",
+    "NSResponder",
+    "NSView",
+    "NSVisualEffectView",
+    "NSWindow",
+] }
 
 [dev-dependencies]
 tempfile = "3"

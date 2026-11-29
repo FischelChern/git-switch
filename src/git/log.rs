@@ -154,6 +154,47 @@ pub fn read_graph(repo: &Path, limit: usize) -> Result<GraphData, LogError> {
     Ok(GraphData { commits, layout })
 }
 
+/// reflog 里的一条记录。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReflogEntry {
+    /// 短 id。
+    pub id: String,
+    /// 选择器，如 `HEAD@{3}`。
+    pub selector: String,
+    /// 动作描述，如 `commit: 修复登录`。
+    pub action: String,
+}
+
+/// 读取 reflog，供「撤销」列出可回退的位置。
+pub fn read_reflog(repo: &Path, limit: usize) -> Result<Vec<ReflogEntry>, LogError> {
+    let limit_arg = format!("-n{limit}");
+    let format_arg = format!("--pretty=format:%h{US}%gd{US}%gs{RS}");
+    let out = GitExecutor::new(repo).run(&["reflog", &limit_arg, &format_arg])?;
+    if !out.success {
+        return Err(LogError::Git(GitError::CommandFailed {
+            command: out.command,
+            stderr: out.stderr,
+        }));
+    }
+    Ok(out
+        .stdout
+        .split(RS)
+        .map(str::trim)
+        .filter(|chunk| !chunk.is_empty())
+        .filter_map(|chunk| {
+            let mut parts = chunk.split(US);
+            let id = parts.next()?.trim().to_string();
+            let selector = parts.next()?.trim().to_string();
+            let action = parts.next().unwrap_or("").trim().to_string();
+            Some(ReflogEntry {
+                id,
+                selector,
+                action,
+            })
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -18,7 +18,7 @@ GitSwitch 管理三层关系，并保证**切换只影响被切换的那个仓�
 ```
 
 - 目标平台：**macOS / Linux / Windows**，单二进制，原生 GUI。
-- 技术栈：Rust + `eframe` / `egui`。
+- 技术栈：Rust（`tao` + `wry`）+ `ui/` 下的 HTML/CSS/JS 界面。
 - 非目标：不做 git 托管平台客户端，不做代码托管，不做 CI。
 
 ---
@@ -131,75 +131,84 @@ GitSwitch 管理三层关系，并保证**切换只影响被切换的那个仓�
 
 | 层 | 选型 | 理由 |
 |---|---|---|
-| GUI | `eframe` 0.37 / `egui` 0.37 | 纯 Rust 单二进制，三平台无额外系统依赖 |
-| 序列化 | `serde` + `serde_json` | 配置与缓存 |
+| 窗口 | `tao` 0.38 | 原生窗口 + 事件循环，三平台一套代码 |
+| 界面 | `wry` 0.58 承载 `ui/` 下的 HTML/CSS/JS | 与 `demo/index.html` 1:1，改界面不用重编译 Rust |
+| 毛玻璃 | `objc2` + `NSVisualEffectView`（仅 macOS） | 原生 vibrancy，窗口透明 + 页面半透明分层 |
+| 资源 | `include_str!`（`src/assets.rs`） | 单二进制，运行时不依赖安装目录 |
+| IPC | `window.ipc.postMessage` + `evaluate_script` 回注 | 页面不执行 git，全部落到 `bridge` |
+| 序列化 | `serde` + `serde_json` | 配置与 IPC 载荷 |
 | 凭据 | `keyring` 4.x | 三平台原生钥匙串 |
-| 错误 | `anyhow` | 应用层聚合错误；需要区分类型时用自定义枚举 + `thiserror` |
+| 错误 | `anyhow` / `thiserror` | 应用层聚合；需要区分类型时用枚举 |
 | 路径 | `dirs` | `config_dir()` 定位配置目录 |
 | 进程 | `std::process::Command`（**不经 shell**） | 避免注入与平台差异 |
 
-暂不引入：Tauri（webview 跨平台依赖重）、clap（参数极少）、噪音重的 ORM/DB（配置用 JSON 足够）。
+**变更记录（2026-11-28）**：初版用 `eframe`/`egui` 自绘界面，实测与 demo 差距过大
+（logo、搜索框、身份头像、凭据徽标、锁定态平台选择器、分段控件、git 操作栏全缺），
+经用户确认改为 webview 承载 HTML；`egui` 实现（`src/app.rs`、`src/ui/`）已删除。
+**界面视觉的唯一基准仍是 `demo/index.html`**，`ui/` 是它的实现版。
+
+暂不引入：Tauri（只需 `wry` 这一层，不要它的打包与插件体系）、clap、ORM/DB。
 
 ### 6.2 模块划分（单向依赖，禁止反向）
 
 ```
+ui/                     ★ 界面本体（HTML/CSS/JS），视觉基准 demo/index.html
+├── index.html          三栏 + 底栏骨架
+├── style.css           深浅双主题变量与全部组件样式
+└── app.js              渲染与事件；数据一律经 IPC 取，禁止自己执行 git
+
 src/
-├── main.rs            程序入口：解析极少参数、初始化日志、启动 eframe
-├── app.rs             App 状态机：tab 切换、选中项、事件分发（不含业务规则）
-├── model/             ★ 纯数据与规则，零 IO、可单测
-│   ├── mod.rs
-│   ├── platform.rs    Platform、PlatformKind、host 匹配
-│   ├── identity.rs    Identity、AuthMode、凭据引用
-│   ├── repository.rs  Repository、IdentityOverride、有效身份解析
-│   └── remote.rs      RemoteUrl 解析（ssh scp / https / ssh://）、平台推导
-├── store/             持久化
-│   ├── mod.rs
-│   ├── config.rs      Config 读写（原子写：临时文件 + rename）
-│   ├── secret.rs      钥匙串封装（set/get/delete）
-│   └── prefs.rs       界面偏好（自动保存、blame 开关等）
-├── git/               ★ 唯一允许执行 git 的地方
-│   ├── mod.rs
-│   ├── exec.rs        统一命令执行器：捕获 stdout/stderr、超时、错误类型
-│   ├── config.rs      local config 读写、override 应用、回滚
-│   ├── status.rs      状态、变更列表、分支、ahead/behind
-│   ├── log.rs         git 树（提交 + parents + refs）与泳道布局输入
-│   ├── diff.rs        unified diff 解析、左右/上下渲染数据
-│   └── remote_api.rs  平台 API：列出身份参与的项目（GitHub/GitLab/Gitee）
-└── ui/                ★ 只渲染与转发事件
-    ├── mod.rs
-    ├── theme.rs       颜色、字号、间距常量
-    ├── fonts.rs       CJK 字体加载（三平台候选路径）
-    ├── layout.rs      三栏 + 终端布局
-    ├── widgets/       通用控件：下拉、树行、状态徽标、开关
-    └── panels/
-        ├── sidebar.rs     平台·身份树
-        ├── projects.rs    项目列表
-        ├── detail.rs      详情容器
-        ├── git_tree.rs    提交图（泳道）
-        ├── files.rs       变更/全部文件 + diff
-        ├── editor.rs      代码编辑器（高亮层 + 透明 textarea 方案）
-        ├── pull_requests.rs
-        ├── terminal.rs
-        └── modals/        克隆、新增身份、设置、提交信息
+├── main.rs             窗口、自定义协议 gitswitch://、IPC 通道、事件循环
+├── assets.rs           内嵌 ui/ 三个文件，按路径分发（未知路径 404，不回落 index）
+├── bridge.rs           ★ IPC 命令分发（见下），不渲染界面
+├── lib.rs              库入口
+├── model/              ★ 纯数据与规则，零 IO、可单测
+│   ├── platform.rs     Platform、PlatformKind、host 匹配
+│   ├── identity.rs     Identity、AuthMode、凭据引用
+│   ├── repository.rs   Repository、IdentityOverride、有效身份解析
+│   ├── remote.rs       RemoteUrl 解析（ssh scp / https / ssh://）、平台推导
+│   ├── graph.rs        提交图泳道布局
+│   └── highlight.rs    语法高亮与诊断
+├── store/              持久化（配置原子写、钥匙串、界面偏好、凭据状态、自洽性检查）
+└── git/                ★ 唯一允许执行 git 的地方（exec / config / status / log /
+                        diff / branch / file / clone / discover / ops）
 ```
 
-**依赖方向**：`ui → git → model ← store`。`model` 不得依赖任何其它模块；`ui` 不得直接调 `git::exec`；`git` 不得碰 `egui` 类型。
+`bridge` 的命令集：`app.boot`、`prefs.set`、`scan`、`scan.import`、`identity.switch`、
+`override.apply`、`repo.status`、`repo.log`（分页）、`repo.branches`、`repo.readme`、`repo.file`、
+`repo.file.save`、`repo.op`、`repo.reflog`、`repo.reset`、`repo.discard`、
+`branch.create` / `checkout` / `delete` / `rename`、`remote.checkout` / `delete`、
+`tag.create` / `delete`、`clone.run`、`issues.list` / `issue.create` / `issue.state` / `issue.comment`、
+`pulls.list` / `pull.merge` / `pull.checkout`、`identity.setToken` / `clearToken`、`ui.error`。
+`repo.op` 支持 `fetch` / `pull` / `push` / `stash` / `stage` / `commit` / `merge` / `rebase`。
+
+窗口自身的动作不走 `bridge`：页面发 `{"ui":"drag" | "minimize" | "maximize" | "close"}`，
+由 `main.rs` 在**主线程**直接调 `tao`（`drag_window` / `set_minimized` / `set_maximized` / 退出）。
+窗口**没有系统标题栏**：macOS 用透明标题栏 + 全尺寸内容视图 + 原生毛玻璃（`NSVisualEffectView`），
+红绿灯由 `main.rs` 对齐到顶栏中线（窗口尺寸变化时重新对齐）；Windows / Linux 用无边框窗口 + 页面自绘的窗口按钮（`.winbtns`）。
+页面顶栏即标题栏，拖动靠 `mousedown` → `drag_window`。
+顶栏高度 46px 由 `ui/style.css` 的 `header` 与 `macos::HEADER_HEIGHT` 共同约定，改一处必须改另一处。
+
+**依赖方向**：`ui → bridge → { git, store } → model`。`bridge` 不得拼 HTML；
+`ui` 不得直接执行 git；`git` 与 `model` 不得依赖任何界面类型。
 
 ### 6.3 数据流
 
 ```
-用户操作 → ui 发出 Action
-            ↓
-        app.rs 处理（改内存状态 / 调 git / 调 store）
-            ↓
-        git::* 执行真实命令 → 得到结果或错误
-            ↓
-        结果回写 model → 触发 ui 重绘
-            ↓
-        终端面板追加命令与输出
+用户点击 → app.js 调 gs.call(cmd, args)
+              ↓ window.ipc.postMessage(JSON)
+        main.rs 收 IPC → 投递给串行工作线程
+              ↓
+        bridge::dispatch → git::* / store::*（真实命令，stderr 原样带回）
+              ↓
+        JSON → evaluate_script → window.__gsResolve(id, payload)
+              ↓
+        app.js 更新数据 → 重绘；终端面板追加命令与输出
 ```
 
-长任务（克隆、fetch、列表 API）走后台线程 + `mpsc` 回传进度，**UI 线程不得阻塞**。
+长任务（克隆、扫描、git 操作）全部在工作线程里跑，**UI 线程不得阻塞**。
+命令串行执行：都可能在改同一个仓库的 `.git/config`，并发会破坏「写入 → 回滚」。
+
 
 ### 6.4 配置文件
 
@@ -212,22 +221,26 @@ src/
 {
   "version": 1,
   "platforms": [
-    { "id": "github", "name": "GitHub", "host": "github.com", "kind": "github" }
+    { "id": "github", "name": "GitHub", "host": "github.com", "kind": "git-hub" }
   ],
   "identities": [
     { "id": "gh-me", "platform_id": "github", "label": "张鑫宇 · 个人",
       "user_name": "张鑫宇", "user_email": "429092941@qq.com",
-      "auth": "ssh", "ssh_key_path": "~/.ssh/id_ed25519_github",
-      "secret_ref": "git-switch:identity:gh-me" }
+      "auth": "ssh", "ssh_key_path": "~/.ssh/id_ed25519_github" }
   ],
   "repositories": [
     { "id": "r1", "platform_id": "github", "identity_id": "gh-me",
-      "path": "/Users/mac/WorkSpace/iot-gateway",
+      "path": "/Users/FischelChern/WorkSpace/iot-gateway",
       "remote_url": "git@github.com:zhangxinyu/iot-gateway.git",
       "override": { "enabled": false, "user_name": null, "user_email": null } }
   ]
 }
 ```
+
+- 枚举取值（serde kebab-case，**手写配置时写错会直接解析失败**）：
+  - `kind`：`git-hub` / `git-lab` / `gitee` / `bitbucket` / `custom`
+  - `auth`：`ssh` / `token` / `password` / `credential-file`
+- `secret_ref` 不入配置：由身份 id 推导（`git-switch:identity:<id>`），密文只进系统钥匙串。
 
 ---
 
@@ -246,11 +259,17 @@ git_switch/
 ├── docs/
 │   ├── requirements.md    需求条目与验收标准（AT）
 │   └── backlog.md         缺陷与任务清单（与第 9 节同步）
+├── ui/                    ★ 界面本体（HTML/CSS/JS），视觉基准 demo/index.html
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
 ├── src/                   见 6.2
 └── tests/
-    ├── model_remote.rs    远程地址解析与平台推导
-    ├── model_identity.rs  身份优先级（覆盖 > 身份）
-    └── git_config.rs      真实临时仓库：写入隔离性、回滚
+    ├── bridge_ipc.rs     IPC 命令层：切换只写目标仓库、覆盖生效、真实读取
+    ├── git_config.rs     真实临时仓库：写入隔离性、回滚
+    ├── git_file.rs       文件读取 / 写入 / blame / README
+    ├── git_ops.rs        提交、贮藏、分支等写操作
+    └── git_repo.rs       状态与提交图
 ```
 
 ---
@@ -278,34 +297,47 @@ git_switch/
 
 
 ### P0 — 回归遗漏（用户明确要求过，demo 中已丢失）
-- [ ] **仓库级 `user.name` / `user.email` 覆盖**：`Repository` 无 `override` 字段，界面无入口。需补数据模型 + 详情面板「项目覆盖」开关与输入框 + 写入/清除逻辑 + 优先级测试。
-- [ ] **认证方式改的是身份而非项目**：`authSeg` 修改 `identity.auth`，会影响所有使用该身份的项目。需明确语义：项目级覆盖 `AuthMode`，或改为只读展示并标注影响范围。
-- [x] **凭据状态可见 + 测试认证**：`store/credential.rs` 查询钥匙串存在性（Saved / Missing / NotRequired / Unavailable），侧栏与详情页显示徽标；`store/authcheck.rs` 做本地自洽性检查（协议 ↔ 认证方式、凭据、并明确标注未做网络探测）。
+- [x] **仓库级 `user.name` / `user.email` 覆盖**：`IdentityOverride` + 详情面板开关与输入框 +
+      `bridge` 的 `override.apply`（写配置 + 立刻写 `.git/config`）+ 集成测试覆盖。
+- [x] **认证方式改的是身份而非项目**：详情页只读显示当前身份的认证方式，修改入口在身份编辑弹窗
+      （`identity.save` 落盘，编辑时提示受影响项目数）；令牌/密码切换到项目时经 `git credential approve`
+      注入系统凭据助手（`git/credentials.rs`），后续 fetch/pull/push 免交互；密码认证支持独立登录用户名。
+- [x] **凭据状态可见 + 测试认证**：`store/credential.rs` 查询钥匙串存在性
+      （Saved / Missing / NotRequired / Unavailable），侧栏与详情页显示徽标；
+      `store/authcheck.rs` 做本地自洽性检查，并明确标注未做网络探测。
+- [x] **Issue 管理**：GitHub / GitLab / Gitee 的 issue 列表与写操作，URL 与解析单测覆盖，不打真实网络。
+- [x] **界面与 demo 不一致**：改用 `wry` 承载 `ui/`（= demo 的 HTML/CSS），视觉 1:1；
+      `egui` 自绘实现已删除。
 
 ### P1 — 有壳无实现
-- [ ] 搜索框无事件绑定（demo 中为装饰）
-- [ ] 「扫描本地仓库」为假动作
-- [ ] 提交无 message 输入弹窗
-- [ ] Diff 仅一个样例文件
-- [x] README 读本地文件（`git/file.rs` + `find_readme` / `read_readme`）
+- [x] 「扫描本地仓库」：真实扫描（`git::discover`）+ 确认平台后写入配置。
+- [x] 提交有 message 输入弹窗（`repo.op commit`）。
+- [x] 克隆走真实 `git clone`，并写入配置。
+- [x] README / 变更列表 / 提交图 / 编辑器读取真实仓库内容。
+- [x] 搜索框接事件：按平台名/host、身份标签/邮箱、项目名/URL/路径过滤（侧栏 + 中栏跨平台）
+- [x] Diff 视图接后端：`repo.diff` 按文件真实读取，左右/上下两种布局，含行号与二进制提示
+- [x] Issue 管理：列表（打开/已关闭/全部）、新建、关闭/重开、评论（`git/remote_api.rs`，需身份保存访问令牌）
+- [x] Pull requests：列表（打开/已关闭/全部）、合并（merge / squash）、检出为本地分支（`pull.*`）
+- [x] 提交记录：`git log --all` 分页读取（200/页 + 「加载更多」），父提交统一短 id 供泳道对齐
 - [ ] 本地文件缺「全部文件」浏览（仅变更）
-- [x] 克隆「克隆到」无目录选择器（已加目标路径实时预览与浏览入口）
-- [ ] 分支仅 checkout，不能新建/删除/重命名
-- [ ] 标签仅列出
-- [ ] 项目 / 身份 / 平台均无删除与编辑入口
+- [x] 分支：新建 / 检出 / 删除 / 重命名（`branch.*` 命令 + git 页 chip 操作）
+- [x] 标签：新建（含说明）/ 删除（`tag.*` 命令 + git 页 chip 操作）
+- [x] 合并 / 变基：`repo.op merge|rebase`，界面弹窗选目标分支；重置已改为「撤销」面板
+- [ ] 项目 / 身份 / 平台均无删除与编辑入口（新增身份弹窗仍是原型逻辑）
+- [ ] 克隆弹窗的「拉取参与的项目」仍用示例列表
 
 ### P2 — 真实使用缺口
 - [ ] 合并冲突无处理界面
-- [ ] git 命令失败无统一错误呈现
-- [ ] 无 reflog / 撤销入口
+- [x] git 命令失败：`bridge` 把 stderr 原样回传，终端与提示条展示真实错误
+- [x] 撤销：reflog 列表 + 撤销上次提交（soft）+ 丢弃工作区改动（`repo.reflog` / `repo.reset` / `repo.discard`）
 - [ ] 项目平台与 remote 域名不一致时无检测提示
 - [ ] 同 host 多平台时 `platByHost` 歧义
 - [ ] 无右键菜单（复制路径、Finder/终端打开）
-- [ ] 无首次启动引导（导入现有身份、选扫描目录）
+- [x] 首次启动引导：无配置时弹出「扫描目录 / 看示例数据」
 
 ### P3 — 工程化
-- [ ] Rust 侧零实现（仅空 `main.rs`）
-- [ ] 无单元 / 集成测试
+- [x] Rust 侧实现（模型 / 持久化 / git / IPC）
+- [x] 单元与集成测试（193 单测 + 5 个集成测试文件）
 - [ ] 打包、签名、自动更新未规划
 
 ---
@@ -332,7 +364,8 @@ git_switch/
 | `git/config` | 集成测试 | 用 `tempfile` 建真实 git 仓库，验证只写目标仓库、A 不影响 B、失败可回滚 |
 | `git/log` | 集成测试 | 构造含合并/分支的仓库，验证泳道布局输入正确 |
 | `git/remote_api` | 单测 + mock | 只测响应解析，不打真实网络 |
-| `ui/` | 手动 | 以 demo 为视觉基准，逐屏比对 |
+| `bridge` | 集成测试 | `tests/bridge_ipc.rs`：切身份只写目标仓库、覆盖立刻生效、状态/提交/README 真实读取 |
+| `ui/` | 手动 | 以 demo 为视觉基准逐屏比对；`GIT_SWITCH_TRACE_IPC=1` 可打印每条 IPC 命令与结果 |
 
 - `cargo test` 必须在三平台 CI 上跑通；Windows 相关逻辑用 `cfg` 分支覆盖。
 - 任何涉及文件写入的测试必须使用临时目录，禁止触碰用户真实配置与仓库。

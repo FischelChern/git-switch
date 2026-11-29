@@ -4,11 +4,13 @@
 
 ## 状态
 
-**当前阶段：Rust 骨架可运行。**
+**当前阶段：可运行的真实实现（界面 = demo，数据走真实 git）。**
 
-已完成：数据模型、配置持久化、钥匙串封装、git 本地配置读写（含回滚）、三栏界面与项目级覆盖。
-未完成：git 树、文件浏览、编辑器、diff、PR、克隆与扫描（见 `docs/backlog.md`）。
+已完成：数据模型、配置持久化、钥匙串封装、git 本地配置读写（含回滚）、
+真实扫描 / 克隆 / 状态 / 提交图 / README / 文件读写、项目级覆盖、首次启动引导。
+未完成：diff 视图、Pull requests、分支与标签的写操作、平台 API 拉取（见 `docs/backlog.md`）。
 
+- 界面本体：[`ui/`](ui/)（= 原型 `demo/index.html` 的实现版，内嵌进二进制）
 - HTML 原型：[`demo/index.html`](demo/index.html)（浏览器直接打开即可）
 - 项目约定与架构：[`AGENTS.md`](AGENTS.md)
 - 需求与验收标准：[`docs/requirements.md`](docs/requirements.md)
@@ -36,7 +38,7 @@
 
 三栏布局：左侧「平台 · 身份」树、中间该项目所属平台下的全部项目、右侧详情（平台锁定 / 身份可切 / git 操作 / README / git 树 / 本地文件 / PR），底部是终端。
 
-原型里可以看到完整的提交图（泳道 + 分支 + 合并 + 标签）、变更文件树、代码编辑器（语法高亮 / 行内 blame / 引用计数 / 语法错误标红 / 自动保存）以及左右与上下两种 diff 视图。
+界面与 `demo/index.html` 1:1：同一套 HTML/CSS，数据改为经 IPC 从 Rust 取真实值。
 
 ## 开发流程
 
@@ -44,16 +46,24 @@
 
 1. 需求或界面变更，先改 `demo/` 下的 HTML 原型
 2. 用浏览器实际点击验证，把结果写进回复
-3. 用户确认效果后，才写 Rust 实现
+3. 用户确认效果后，才改 `ui/` 与 Rust
 
 详见 [`AGENTS.md`](AGENTS.md) 第 4 节。
 
-## 构建（待 Rust 实现落地）
+## 构建
 
 ```bash
-cargo run                 # 启动界面（首次运行使用内置预设平台）
+cargo run                 # 启动界面（无配置时弹首次启动引导）
 cargo test                # 单元 + 集成测试
 cargo build --release     # 产出单二进制
 ```
+
+界面是 `ui/` 下的 HTML/CSS/JS，用 `include_str!` 内嵌进可执行文件，通过 `wry` 在原生窗口里渲染；
+改界面不用改 Rust，但要重新 `cargo build` 才会生效。
+
+调试：
+
+- `GIT_SWITCH_TRACE_IPC=1`：把每条 IPC 命令与结果打印到终端
+- `GIT_SWITCH_CONFIG_DIR=/tmp/xxx`：指定配置目录，避免碰真实配置
 
 三平台交叉编译与打包尚未配置。

@@ -80,8 +80,13 @@ pub fn parse_branches(input: &str) -> Vec<Branch> {
         }
         let head = parts.next().unwrap_or("").trim();
         let current = head == "*";
-        // `git branch -a` 的远程分支形如 remotes/origin/main
-        let (name, remote) = if let Some(rest) = name.strip_prefix("remotes/") {
+        // 支持三种写法：refs/remotes/origin/x（list_branches 用）、
+        // remotes/origin/x（旧版 `git branch -a`）、以及裸分支名
+        let (name, remote) = if let Some(rest) = name.strip_prefix("refs/remotes/") {
+            (rest.to_string(), true)
+        } else if let Some(rest) = name.strip_prefix("refs/heads/") {
+            (rest.to_string(), false)
+        } else if let Some(rest) = name.strip_prefix("remotes/") {
             (rest.to_string(), true)
         } else {
             (name.to_string(), false)
@@ -97,8 +102,7 @@ pub fn parse_branches(input: &str) -> Vec<Branch> {
 
 /// 列出全部分支（本地 + 远程）。
 pub fn list_branches(repo: &Path) -> Result<Vec<Branch>, BranchError> {
-    let out =
-        GitExecutor::new(repo).run(&["branch", "-a", "--format=%(refname:short)\t%(HEAD)"])?;
+    let out = GitExecutor::new(repo).run(&["branch", "-a", "--format=%(refname)\t%(HEAD)"])?;
     if !out.success {
         return Err(BranchError::Git(GitError::CommandFailed {
             command: out.command,
@@ -206,6 +210,36 @@ pub fn create_tag(repo: &Path, name: &str, message: Option<&str>) -> Result<(), 
 pub fn delete_tag(repo: &Path, name: &str) -> Result<(), BranchError> {
     validate_branch_name(name)?;
     let out = GitExecutor::new(repo).run(&["tag", "-d", name.trim()])?;
+    if !out.success {
+        return Err(BranchError::Invalid(out.stderr.trim().to_string()));
+    }
+    Ok(())
+}
+
+/// 把远程分支检出为本地跟踪分支（`origin/feat/x` → 本地 `feat/x`）。
+pub fn checkout_remote(repo: &Path, remote_branch: &str) -> Result<(), BranchError> {
+    let rb = remote_branch.trim();
+    if rb.is_empty() {
+        return Err(BranchError::Invalid("远程分支名不能为空".into()));
+    }
+    let local = rb.split_once('/').map(|(_, rest)| rest).unwrap_or(rb);
+    let out = GitExecutor::new(repo).run(&["checkout", "-b", local, "--track", rb])?;
+    if !out.success {
+        return Err(BranchError::Invalid(out.stderr.trim().to_string()));
+    }
+    Ok(())
+}
+
+/// 删除远程分支：`git push <remote> --delete <branch>`。
+pub fn delete_remote_branch(repo: &Path, remote_branch: &str) -> Result<(), BranchError> {
+    let rb = remote_branch.trim();
+    let Some((remote, branch)) = rb.split_once('/') else {
+        return Err(BranchError::Invalid("远程分支要写成 origin/分支名".into()));
+    };
+    if branch.trim().is_empty() {
+        return Err(BranchError::Invalid("分支名不能为空".into()));
+    }
+    let out = GitExecutor::new(repo).run(&["push", remote, "--delete", branch])?;
     if !out.success {
         return Err(BranchError::Invalid(out.stderr.trim().to_string()));
     }

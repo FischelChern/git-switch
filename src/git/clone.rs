@@ -238,6 +238,7 @@ mod tests {
             user_email: "me@example.com".into(),
             auth: crate::model::identity::AuthMode::Ssh,
             ssh_key_path: None,
+            http_username: None,
         }
     }
 

@@ -6,9 +6,13 @@
 pub mod authcheck;
 pub mod config;
 pub mod credential;
+pub mod credscan;
+pub mod prefs;
 pub mod secret;
 
 pub use authcheck::{Check, Level, Report};
 pub use config::{Config, config_dir, config_path};
 pub use credential::CredStatus;
+pub use credscan::{CredCandidate, CredSource};
+pub use prefs::{Prefs, ThemeMode};
 pub use secret::{delete_secret, get_secret, set_secret};

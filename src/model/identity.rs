@@ -57,6 +57,9 @@ pub struct Identity {
     /// SSH 私钥路径（`auth == Ssh` 时有效）。只存路径，不存私钥内容。
     #[serde(default)]
     pub ssh_key_path: Option<String>,
+    /// HTTPS 登录用户名（令牌/密码认证交给凭据助手时使用；缺省回退 `user_name`）。
+    #[serde(default)]
+    pub http_username: Option<String>,
 }
 
 impl Identity {
@@ -77,6 +80,7 @@ impl Identity {
             user_email: user_email.into(),
             auth,
             ssh_key_path: None,
+            http_username: None,
         }
     }
 
@@ -89,6 +93,15 @@ impl Identity {
     /// 钥匙串里的引用标识。**配置文件中只存这个，不存密文。**
     pub fn secret_ref(&self) -> String {
         format!("git-switch:identity:{}", self.id)
+    }
+
+    /// 凭据助手里使用的登录用户名：优先专用登录名，退回 `user_name`。
+    pub fn credential_username(&self) -> &str {
+        self.http_username
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&self.user_name)
     }
 
     /// 首字母，用于 UI 头像。

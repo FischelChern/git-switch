@@ -75,6 +75,7 @@ fn identity() -> Identity {
         user_email: "me@example.com".into(),
         auth: AuthMode::Ssh,
         ssh_key_path: None,
+        http_username: None,
     }
 }
 
@@ -276,7 +277,7 @@ fn clone_into_non_empty_dir_is_refused_without_damage() {
 
 #[test]
 fn local_source_is_recognized_and_remote_is_not() {
-    assert!(is_local_source("/Users/mac/WorkSpace/x"));
+    assert!(is_local_source("/Users/FischelChern/WorkSpace/x"));
     assert!(!is_local_source(
         "git@github.com:FischelChern/git-switch.git"
     ));
