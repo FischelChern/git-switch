@@ -15,7 +15,7 @@ Changez de compte Git par dépôt, choisissez un compte par défaut et clonez pa
 [📥 Installation](#install) · [🚀 Premiers pas](#quickstart) · [⌨️ Commandes](#commands) · [👤 Comptes](#accounts) · [📚 Dépôts](#repositories) · [🔐 Authentification](#authentication) · [⚙️ Paramètres](#settings) · [🛠️ Développement](#development)
 
 > [!NOTE]
-> Les quatre choix et l’enregistrement automatique du jeton API sont disponibles sur `main`. Pour le menu de la version 1.1.1 installée via npm ou Releases, consultez [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.fr.md#authentication).
+> Depuis [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2), choisissez un mot de passe, une clé SSH, un jeton ou la connexion par navigateur. Si un jeton API distinct est nécessaire, il est enregistré pour ce profil après la première requête réussie. Utilisez `--ask-token` pour une seule requête sans enregistrement.
 
 <a name="install"></a>
 

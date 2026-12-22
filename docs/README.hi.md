@@ -15,7 +15,7 @@
 [📥 इंस्टॉल करें](#install) · [🚀 शुरुआत](#quickstart) · [⌨️ कमांड](#commands) · [👤 खाते](#accounts) · [📚 रिपॉज़िटरी](#repositories) · [🔐 प्रमाणीकरण](#authentication) · [⚙️ सेटिंग](#settings) · [🛠️ विकास](#development)
 
 > [!NOTE]
-> चारों विकल्प और API टोकन अपने आप सेव करने की सुविधा `main` पर हैं। npm या Releases से इंस्टॉल हुए संस्करण 1.1.1 के पुराने मेन्यू के लिए [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.hi.md#authentication) देखें।
+> [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) से आप पासवर्ड, SSH कुंजी, टोकन या ब्राउज़र से लॉगिन चुन सकते हैं। अलग API टोकन ज़रूरी होने पर पहली सफल क्वेरी के बाद वह उस प्रोफ़ाइल के लिए सेव हो जाता है। बिना सेव किए एक बार इस्तेमाल करने के लिए `--ask-token` जोड़ें।
 
 <a name="install"></a>
 

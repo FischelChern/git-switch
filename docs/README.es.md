@@ -15,7 +15,7 @@ Cambia de cuenta Git por repositorio, elige una cuenta global y clona por númer
 [📥 Instalar](#install) · [🚀 Primeros pasos](#quickstart) · [⌨️ Comandos](#commands) · [👤 Cuentas](#accounts) · [📚 Repositorios](#repositories) · [🔐 Autenticación](#authentication) · [⚙️ Ajustes](#settings) · [🛠️ Desarrollo](#development)
 
 > [!NOTE]
-> Las cuatro opciones y el guardado automático del token de API están en `main`. Para el menú de la versión 1.1.1 instalada desde npm o Releases, consulta [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.es.md#authentication).
+> Desde [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) puedes elegir contraseña, clave SSH, token o inicio de sesión en el navegador. Si necesitas un token de API aparte, se guarda en el perfil tras la primera consulta correcta. Usa `--ask-token` para una sola consulta sin guardarlo.
 
 <a name="install"></a>
 

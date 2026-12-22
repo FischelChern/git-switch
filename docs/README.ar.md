@@ -15,7 +15,7 @@
 [📥 التثبيت](#install) · [🚀 البدء](#quickstart) · [⌨️ الأوامر](#commands) · [👤 الحسابات](#accounts) · [📚 المستودعات](#repositories) · [🔐 المصادقة](#authentication) · [⚙️ الإعدادات](#settings) · [🛠️ التطوير](#development)
 
 > [!NOTE]
-> تتوفر الخيارات الأربعة والحفظ التلقائي لرمز API في `main`. للاطلاع على القائمة القديمة في الإصدار 1.1.1 المثبت عبر npm أو Releases، راجع [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.ar.md#authentication).
+> بدءًا من [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2)، يمكنك اختيار كلمة مرور أو مفتاح SSH أو رمز وصول أو تسجيل الدخول عبر المتصفح. إذا لزم رمز API منفصل، فسيُحفظ لهذا الحساب بعد أول استعلام ناجح. استخدم `--ask-token` لاستعلام واحد من دون حفظ الرمز.
 
 <a name="install"></a>
 

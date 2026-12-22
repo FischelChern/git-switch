@@ -15,7 +15,7 @@
 [📥 安裝](#install) · [🚀 快速開始](#quickstart) · [⌨️ 指令速查](#commands) · [👤 帳號管理](#accounts) · [📚 儲存庫與複製](#repositories) · [🔐 驗證](#authentication) · [⚙️ 設定](#settings) · [🛠️ 開發](#development)
 
 > [!NOTE]
-> 以下四種驗證方式和自動儲存 API 權杖的功能已合併至 `main`。透過 npm 或 Releases 安裝的 1.1.1 仍使用舊選單，請參閱 [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.zh-TW.md#authentication)。
+> 從 [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) 起，可選擇帳號密碼、SSH 私鑰、權杖或瀏覽器授權。需要另外提供 API 權杖時，第一次成功查詢儲存庫後會自動儲存至該帳號。若只想使用一次，請加上 `--ask-token`。
 
 <a name="install"></a>
 

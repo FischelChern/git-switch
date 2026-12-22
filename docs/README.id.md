@@ -15,7 +15,7 @@ Ganti akun Git per repositori, tetapkan akun global, dan klon berdasarkan nomor.
 [📥 Instalasi](#install) · [🚀 Mulai](#quickstart) · [⌨️ Perintah](#commands) · [👤 Akun](#accounts) · [📚 Repositori](#repositories) · [🔐 Autentikasi](#authentication) · [⚙️ Pengaturan](#settings) · [🛠️ Pengembangan](#development)
 
 > [!NOTE]
-> Empat pilihan dan penyimpanan token API otomatis tersedia di `main`. Untuk menu versi 1.1.1 yang dipasang melalui npm atau Releases, lihat [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.id.md#authentication).
+> Mulai [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2), pilih kata sandi, kunci SSH, token, atau masuk melalui peramban. Jika diperlukan token API terpisah, token akan disimpan untuk profil tersebut setelah kueri pertama berhasil. Gunakan `--ask-token` untuk satu kueri tanpa menyimpannya.
 
 <a name="install"></a>
 

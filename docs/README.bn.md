@@ -15,7 +15,7 @@
 [📥 ইনস্টল](#install) · [🚀 শুরু করুন](#quickstart) · [⌨️ কমান্ড](#commands) · [👤 অ্যাকাউন্ট](#accounts) · [📚 রিপোজিটরি](#repositories) · [🔐 প্রমাণীকরণ](#authentication) · [⚙️ সেটিংস](#settings) · [🛠️ ডেভেলপমেন্ট](#development)
 
 > [!NOTE]
-> চারটি বিকল্প ও API টোকেন স্বয়ংক্রিয়ভাবে সংরক্ষণের সুবিধা `main` শাখায় আছে। npm বা Releases থেকে ইনস্টল করা 1.1.1 সংস্করণের পুরোনো মেনুর জন্য [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.bn.md#authentication) দেখুন।
+> [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) থেকে পাসওয়ার্ড, SSH কী, টোকেন বা ব্রাউজারে লগইন বেছে নিতে পারেন। আলাদা API টোকেন প্রয়োজন হলে প্রথম সফল অনুসন্ধানের পর সেটি সংশ্লিষ্ট প্রোফাইলে সংরক্ষিত হয়। সংরক্ষণ না করে একবার ব্যবহারের জন্য `--ask-token` দিন।
 
 <a name="install"></a>
 

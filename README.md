@@ -15,7 +15,7 @@ Choose the commit name, email and sign-in for each repository. Set a global defa
 [📥 Install](#install) · [🚀 Quick start](#quickstart) · [⌨️ Commands](#commands) · [👤 Accounts](#accounts) · [📚 Repositories](#repositories) · [🔐 Authentication](#authentication) · [⚙️ Settings](#settings) · [🛠️ Development](#development)
 
 > [!NOTE]
-> The four choices and automatic API token storage described below are on `main`. For the older menu installed from npm or Releases at version 1.1.1, see [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/README.md#authentication).
+> Starting with [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2), choose a password, SSH key, token or browser sign-in. When a separate API token is needed, the first successful repository query saves it for that profile. Use `--ask-token` for a single query without saving.
 
 <a name="install"></a>
 

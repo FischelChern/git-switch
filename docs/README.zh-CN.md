@@ -15,7 +15,7 @@
 [📥 安装](#install) · [🚀 快速上手](#quickstart) · [⌨️ 命令速查](#commands) · [👤 账号管理](#accounts) · [📚 仓库与克隆](#repositories) · [🔐 认证](#authentication) · [⚙️ 设置](#settings) · [🛠️ 开发](#development)
 
 > [!NOTE]
-> 以下四种认证方式及自动保存 API 令牌的功能已合入 `main`。通过 npm 或 Releases 安装的 1.1.1 仍使用旧菜单，见 [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.zh-CN.md#authentication)。
+> 从 [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) 起，可选择账号密码、SSH 私钥、令牌或浏览器授权。需要单独的 API 令牌时，首次查询仓库成功后会自动保存到对应账号。只想临时使用一次，可加 `--ask-token`。
 
 <a name="install"></a>
 
