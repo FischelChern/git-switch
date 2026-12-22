@@ -21,7 +21,13 @@ impl Drop for Session {
     }
 }
 
-fn interact(s: &Sandbox, bin: &str, args: &[&str], steps: &[(&str, &str)], exit: i32) {
+pub(super) fn interact(
+    s: &Sandbox,
+    bin: &str,
+    args: &[&str],
+    steps: &[(&str, &str)],
+    exit: i32,
+) -> String {
     let mut master = File::from(pty::openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap());
     pty::grantpt(&master).unwrap();
     pty::unlockpt(&master).unwrap();
@@ -72,7 +78,12 @@ fn interact(s: &Sandbox, bin: &str, args: &[&str], steps: &[(&str, &str)], exit:
             Err(e) if e.kind() != ErrorKind::WouldBlock => panic!("{e}"),
             _ => {
                 if let Some(status) = child.0.try_wait().unwrap() {
-                    assert_eq!(status.code(), Some(exit));
+                    assert_eq!(
+                        status.code(),
+                        Some(exit),
+                        "{}",
+                        String::from_utf8_lossy(&output)
+                    );
                     break;
                 }
                 thread::sleep(Duration::from_millis(5));
@@ -83,6 +94,7 @@ fn interact(s: &Sandbox, bin: &str, args: &[&str], steps: &[(&str, &str)], exit:
     let text = String::from_utf8_lossy(&output);
     assert!(!text.contains("^[") && !text.contains("dummy-secret"));
     assert_eq!(original.local_modes, tcgetattr(&slave).unwrap().local_modes);
+    text.into_owned()
 }
 
 #[test]
@@ -96,15 +108,15 @@ fn escape_steps_back_from_account_and_hidden_password_ctrl_c_aborts() {
         &[
             ("其他 Git 服务", "2\r"),
             ("自建服务器", "\r"),
-            ("已有 Git 凭证", "1\r"),
+            ("浏览器授权", "\r"),
             ("账号 >", "\x1b"),
-            ("已有 Git 凭证", "\r"),
+            ("浏览器授权", "\r"),
             ("账号 >", "alice\r"),
             ("提交用户名 [alice] >", "小李\r"),
             ("提交邮箱 >", "wrong\r"),
             ("请输入正确的提交邮箱。", "a@example.org\r"),
             ("备注（输入 - 清空） >", "工作\r"),
-            ("Token 或密码（隐藏输入） >", "dummy-secret\x1b"),
+            ("Git 密码（隐藏输入） >", "dummy-secret\x1b"),
             ("备注（输入 - 清空） [工作] >", "\x1b"),
             ("提交邮箱 [a@example.org] >", "\x03"),
         ],
@@ -117,6 +129,7 @@ fn escape_steps_back_from_account_and_hidden_password_ctrl_c_aborts() {
 #[test]
 fn list_opens_and_edits_the_renumbered_account() {
     let s = Sandbox::new();
+    s.default_key();
     for name in ["one", "two", "three"] {
         s.add(name);
     }
@@ -133,21 +146,25 @@ fn list_opens_and_edits_the_renumbered_account() {
             ("请选择菜单中的编号。", "\x7f2U"),
             ("其他 Git 服务", "\r"),
             ("自建服务器", "\r"),
-            ("已有 Git 凭证", "\r"),
+            ("浏览器授权", "2\r"),
             ("账号 [three] >", "\x1b"),
-            ("已有 Git 凭证", "\r"),
+            ("浏览器授权", "\r"),
             ("账号 [three] >", "\r"),
             ("提交用户名 [three] >", "\r"),
             ("提交邮箱 [three@example.org] >", "\r"),
             ("备注（输入 - 清空） >", "updated\r"),
+            ("私钥路径", "\r"),
+            ("SSH 连接用户", "\r"),
             ("›  2.", "u"),
             ("其他 Git 服务", "\r"),
             ("自建服务器", "\r"),
-            ("已有 Git 凭证", "\r"),
+            ("浏览器授权", "\r"),
             ("账号 [three] >", "\r"),
             ("提交用户名 [three] >", "\r"),
             ("提交邮箱 [three@example.org] >", "\r"),
             ("备注（输入 - 清空） [updated] >", "updated twice\r"),
+            ("私钥路径", "\r"),
+            ("SSH 连接用户", "\r"),
             ("›  2.", "u"),
             ("其他 Git 服务", "\x1b"),
             ("›  2.", "\x1b"),

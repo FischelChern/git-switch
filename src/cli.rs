@@ -47,7 +47,9 @@ fn help(action: &str) {
     println!("{}", t("help_note"));
     if matches!(action, "add" | "update" | "-a" | "-u") {
         println!("{}", t("defaults"));
-        println!("--name  --email  --account  --note  --host  --org  --login (update)\n--mode token|browser|ssh|existing  --key  --ssh-user\n--provider {}",PLATFORMS.map(|p|p.0).join("|"));
+        println!("--name  --email  --account  --note  --host  --org  --login (update)");
+        println!("--mode {}  --key  --ssh-user", MODES.map(|m| m.0).join("|"));
+        println!("--provider {}", PLATFORMS.map(|p| p.0).join("|"));
     }
     if matches!(action, "-s" | "setting" | "settings") {
         println!("CODE  {}", LANGUAGES.map(|l| l.0).join("  "));
@@ -127,7 +129,6 @@ fn print_numbered(mut rows: Vec<Vec<String>>) {
 
 fn details(p: &Profile, ordinal: usize) -> Vec<String> {
     let mut lines = vec![String::new(), format!("{}  #{}", t("details"), ordinal)];
-    let mode = MODES.iter().find(|m| m.0 == p.mode).unwrap().1;
     let fields = [
         ("platform", label(p)),
         ("account", account(p)),
@@ -138,7 +139,7 @@ fn details(p: &Profile, ordinal: usize) -> Vec<String> {
             if p.pending() {
                 t("pending_account")
             } else {
-                t(mode)
+                p.mode_label()
             },
         ),
         ("host", &p.host),
@@ -386,22 +387,27 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
         opts.get("--host").cloned()
     };
     let modes = MODES.map(|(key, label)| (key, t(label)));
+    if let Some(mode) = opts.get("--mode") {
+        ensure!(modes.iter().any(|m| m.0 == mode), "{}", t("bad_mode"));
+    }
     let mut mode = opts
         .get("--mode")
         .cloned()
         .or_else(|| {
-            old.filter(|p| modes.iter().any(|m| m.0 == p.mode))
-                .map(|p| {
-                    if p.pending() && p.protocol == "ssh" {
-                        "ssh".into()
-                    } else {
-                        p.mode.clone()
-                    }
-                })
+            old.map(|p| match p.mode.as_str() {
+                "existing" if p.protocol == "ssh" => "ssh".into(),
+                "existing" if interactive || opts.contains_key("--login") => MODES[0].0.into(),
+                _ => p.mode.clone(),
+            })
         })
-        .unwrap_or_else(|| "token".into());
+        .unwrap_or_else(|| MODES[0].0.into());
     if interactive {
         mode = form.pick("auth_method", &modes, &mode)?;
+    }
+    if matches!(mode.as_str(), "password" | "token")
+        && (old.is_none_or(|p| p.mode != mode) || opts.contains_key("--login"))
+    {
+        auth::require_manager()?;
     }
     let raw = if let Some(url) = provided {
         url
@@ -451,6 +457,7 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
             || old.is_some_and(|p| p.mode != "browser" || p.host != host || p.provider != provider))
     {
         let mut p = Profile {
+            api_scopes: Default::default(),
             discovery: None,
             web_base,
             id,
@@ -527,6 +534,7 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
         )?;
     }
     let p = Profile {
+        api_scopes: Default::default(),
         discovery: None,
         web_base,
         id,
@@ -581,22 +589,28 @@ fn save(db: &mut Accounts, selected: Option<usize>, opts: &Options) -> Result<()
         let changed = old
             .as_ref()
             .is_none_or(|o| auth::namespace(o) != auth::namespace(&p));
-        if changed && old.as_ref().is_some_and(Profile::managed) {
+        if changed && old.as_ref().is_some_and(Profile::has_credentials) {
             form.consent("remove_old")?;
         }
         let login = changed
             || p.mode == "ssh"
             || opts.contains_key("--login")
-            || (opts.is_empty() && p.mode == "token" && form.replace_token()?);
+            || (opts.is_empty()
+                && matches!(p.mode.as_str(), "password" | "token")
+                && form.replace_secret(&p.mode)?);
         form.login(&p, login)?;
         Ok((p, changed))
     })?;
-    let cleanup = old.as_ref().filter(|o| changed && o.managed());
+    let cleanup = old.as_ref().filter(|o| changed && o.has_credentials());
     db.change(|db| {
         if let Some(entry) = db.profiles.iter_mut().find(|x| x.id == p.id) {
             let discovery = entry.discovery.take();
+            let scopes = std::mem::take(&mut entry.api_scopes);
             *entry = p.clone();
             entry.discovery = discovery;
+            if !changed {
+                entry.api_scopes = scopes;
+            }
         } else {
             db.profiles.push(p.clone());
             db.next_id = db
@@ -627,7 +641,7 @@ fn save(db: &mut Accounts, selected: Option<usize>, opts: &Options) -> Result<()
     Ok(())
 }
 fn delete_prompt(p: &Profile, ordinal: usize) -> String {
-    let scope = t(if p.managed() {
+    let scope = t(if p.has_credentials() {
         "managed_scope"
     } else {
         "external_scope"
@@ -914,7 +928,6 @@ fn operate(
     if global {
         println!("{}", t("global_done"));
     }
-    let mode = MODES.iter().find(|m| m.0 == p.mode).unwrap().1;
     println!(
         "{} {}  {} <{}>  ·  {} @ {}  ·  {}",
         t("bound"),
@@ -923,7 +936,7 @@ fn operate(
         p.email,
         p.account,
         p.host,
-        t(mode)
+        p.mode_label()
     );
     if ["AUTHOR", "COMMITTER"].iter().any(|r| {
         ["NAME", "EMAIL"]

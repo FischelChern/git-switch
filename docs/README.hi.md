@@ -14,6 +14,9 @@
 
 [📥 इंस्टॉल करें](#install) · [🚀 शुरुआत](#quickstart) · [⌨️ कमांड](#commands) · [👤 खाते](#accounts) · [📚 रिपॉज़िटरी](#repositories) · [🔐 प्रमाणीकरण](#authentication) · [⚙️ सेटिंग](#settings) · [🛠️ विकास](#development)
 
+> [!NOTE]
+> चारों विकल्प और API टोकन अपने आप सेव करने की सुविधा `main` पर हैं। npm या Releases से इंस्टॉल हुए संस्करण 1.1.1 के पुराने मेन्यू के लिए [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.hi.md#authentication) देखें।
+
 <a name="install"></a>
 
 ## 📥 स्थापना और अपडेट
@@ -162,7 +165,11 @@ gits current
 
 ## 📚 रिपॉज़िटरी
 
-क्रमांक इस खाते की पिछली सफल सूची के हैं। सूची दोबारा लाने पर ये बदल सकते हैं। अपनी, साझा और संगठन की सभी सुलभ रिपॉज़िटरी, निजी रिपॉज़िटरी समेत, दिखती हैं। SSH प्रोफ़ाइल को सूची के लिए अलग API टोकन चाहिए। अस्थायी टोकन सहेजा नहीं जाता।
+क्रमांक इस खाते की पिछली सफल सूची के हैं। सूची दोबारा लाने पर ये बदल सकते हैं। अपनी, साझा और संगठन की सभी सुलभ रिपॉज़िटरी, निजी रिपॉज़िटरी समेत, दिखती हैं।
+
+पासवर्ड या SSH प्रोफ़ाइल के लिए `gits 1 -r` रिपॉज़िटरी पढ़ने की अनुमति वाला API टोकन माँगता है। टाइप किया हुआ टोकन दिखाई नहीं देता। क्वेरी सफल होने पर Git Credential Manager इसे इस प्रोफ़ाइल के लिए Git पासवर्ड या SSH कुंजी से अलग सेव करता है। अगली बार यही टोकन इस्तेमाल होगा। अगर सर्वर सेव किया गया टोकन अस्वीकार करे, तो नया टोकन दर्ज करें या वापस जाने के लिए `Esc` दबाएँ। Gitblit की RPC API, HTTP Basic के ज़रिए खाते का पासवर्ड इस्तेमाल करती है।
+
+टोकन और ब्राउज़र प्रोफ़ाइल में लॉगिन क्रेडेंशियल ही इस्तेमाल होते हैं। `gits 1 -r --ask-token` एक क्वेरी के लिए अस्थायी टोकन लेता है और सेव किए गए क्रेडेंशियल नहीं बदलता। Gitee के लिए उसी खाते का [निजी टोकन](https://gitee.com/profile/personal_access_tokens) इस्तेमाल करें।
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` खाते का पासवर्ड / टोकन · `2` ब्राउज़र से साइन इन · `3` SSH निजी कुंजी · `4` मौजूदा Git क्रेडेंशियल
+1. **खाते का पासवर्ड** (डिफ़ॉल्ट) · `--mode password`
+2. **SSH निजी कुंजी** · `--mode ssh`
+3. **टोकन** · `--mode token`
+4. **ब्राउज़र से साइन इन** · `--mode browser`
+
+पासवर्ड तभी इस्तेमाल करें जब सर्वर इसकी अनुमति दे। पुराने पासवर्ड या टोकन वाले संयुक्त विकल्प को पासवर्ड माना जाता है। Git और API के लिए एक ही टोकन इस्तेमाल करने के लिए `gits -u 1 --mode token --login` चलाएँ।
 
 प्लेटफ़ॉर्म चुनने के बाद उपलब्ध हो तो होस्टिंग चुनें। सिर्फ़ अपने सर्वर के लिए पता देना होगा। ब्राउज़र में लॉगिन के बाद कमिट के नाम और ईमेल की पुष्टि करें। ईमेल न मिले तो खुद भरें। Esc से अनुमति प्रक्रिया रद्द करें। समय सीमा पाँच मिनट है।
 
-GitHub, GitLab, Bitbucket और Azure DevOps में ब्राउज़र से साइन इन करने के लिए [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) इस्तेमाल होता है। निजी सर्वर पर OAuth सेट करना पड़ सकता है। पासवर्ड और टोकन के लिए GCM और सिस्टम का क्रेडेंशियल स्टोर चाहिए। Linux पर Secret Service चाहिए। OpenSSH मौजूदा निजी कुंजी का पथ लेता है। पुराने क्रेडेंशियल के लिए Git का सहायक इस्तेमाल होता है।
+GitHub, GitLab, Bitbucket और Azure DevOps में ब्राउज़र से साइन इन करने के लिए [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) इस्तेमाल होता है। निजी सर्वर पर OAuth सेट करना पड़ सकता है। पासवर्ड और टोकन के लिए GCM और सिस्टम का क्रेडेंशियल स्टोर चाहिए। Linux पर Secret Service चाहिए। OpenSSH मौजूदा निजी कुंजी का पथ लेता है।
 
 अपने सर्वर के लिए पहले URL दें, जैसे `https://git.example.org:8443/git`। अलग SSH पोर्ट के लिए `ssh://git.example.org:2222` दें। बाकी सेवाओं में ब्राउज़र लॉगिन के लिए सर्वर का समर्थन और [GCM OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) कॉन्फ़िगरेशन आवश्यक है।
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

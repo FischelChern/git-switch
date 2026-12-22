@@ -337,6 +337,7 @@ impl Candidates {
             };
             let p = Profile {
                 id: 1,
+                api_scopes: Default::default(),
                 web_base: String::new(),
                 name: name.clone(),
                 email: email.clone(),

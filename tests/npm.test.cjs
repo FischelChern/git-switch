@@ -51,6 +51,13 @@ test('every README links to the supported languages, commands and release assets
       'gits -g 1', 'gits -g reset', 'gits 1 -r -c 2', 'gits 1 -r --ask-token', locale.account_keys
     ];
     for (const item of expected) assert.ok(doc.includes(item), page + ' missing ' + item);
+    const choices = [['password', 'password'], ['ssh', 'ssh_key'], ['token', 'token'], ['browser', 'browser']];
+    for (const [index, [mode, label]] of choices.entries()) {
+      const line = doc.split('\n').find(v => v.startsWith((index + 1) + '. **' + locale[label] + '**'));
+      assert.ok(line?.includes('`--mode ' + mode + '`'), page + ' missing mode ' + mode);
+    }
+    assert.ok(!doc.includes('--mode existing'), page);
+    assert.ok(doc.includes('gits -u 1 --mode token --login'), page);
     for (const [, anchor] of doc.matchAll(/\]\(#([\w-]+)\)/g)) {
       assert.ok(doc.includes('<a name="' + anchor + '"></a>'), page + ' missing #' + anchor);
     }

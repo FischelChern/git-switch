@@ -14,6 +14,9 @@ Ganti akun Git per repositori, tetapkan akun global, dan klon berdasarkan nomor.
 
 [📥 Instalasi](#install) · [🚀 Mulai](#quickstart) · [⌨️ Perintah](#commands) · [👤 Akun](#accounts) · [📚 Repositori](#repositories) · [🔐 Autentikasi](#authentication) · [⚙️ Pengaturan](#settings) · [🛠️ Pengembangan](#development)
 
+> [!NOTE]
+> Empat pilihan dan penyimpanan token API otomatis tersedia di `main`. Untuk menu versi 1.1.1 yang dipasang melalui npm atau Releases, lihat [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.id.md#authentication).
+
 <a name="install"></a>
 
 ## 📥 Instalasi dan pembaruan
@@ -162,7 +165,11 @@ Pilih akun di `gits -l` atau gunakan `gits -l 1` untuk detail. Daftar menampilka
 
 ## 📚 Repositori
 
-Nomor merujuk pada daftar terakhir yang berhasil dimuat untuk akun tersebut. Nomor bisa berubah saat daftar diperbarui. Repositori pribadi, kolaborasi dan organisasi ditampilkan, termasuk repositori privat yang bisa diakses. Profil SSH memerlukan token API terpisah untuk daftar. Token sementara tidak disimpan.
+Nomor merujuk pada daftar terakhir yang berhasil dimuat untuk akun tersebut. Nomor bisa berubah saat daftar diperbarui. Repositori pribadi, kolaborasi dan organisasi ditampilkan, termasuk repositori privat yang bisa diakses.
+
+Untuk profil kata sandi dan SSH, `gits 1 -r` meminta token API dengan izin baca repositori tanpa menampilkan masukan. Setelah kueri berhasil, Git Credential Manager menyimpannya untuk profil ini secara terpisah dari kata sandi Git atau kunci SSH. Kueri berikutnya akan menggunakannya kembali. Jika server menolak token tersimpan, masukkan token baru atau tekan `Esc` untuk kembali. API RPC Gitblit menggunakan kata sandi akun melalui HTTP Basic.
+
+Profil token dan peramban menggunakan kembali kredensial masuk. `gits 1 -r --ask-token` memakai token sementara untuk satu kueri tanpa mengubah kredensial tersimpan. Untuk Gitee, gunakan [token pribadi](https://gitee.com/profile/personal_access_tokens) dari akun yang sama.
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` Kata sandi akun / token · `2` Masuk lewat peramban · `3` Kunci privat SSH · `4` Kredensial Git yang ada
+1. **Kata sandi akun** (bawaan) · `--mode password`
+2. **Kunci privat SSH** · `--mode ssh`
+3. **Token** · `--mode token`
+4. **Masuk lewat peramban** · `--mode browser`
+
+Gunakan kata sandi hanya jika server mendukungnya. Profil lama dengan pilihan gabungan dianggap memakai kata sandi. Untuk memakai satu token untuk Git dan API, jalankan `gits -u 1 --mode token --login`.
 
 Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
 
-Masuk melalui peramban menggunakan [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) untuk GitHub, GitLab, Bitbucket, dan Azure DevOps. Server sendiri mungkin memerlukan OAuth. Kata sandi dan token memerlukan GCM serta penyimpanan kredensial sistem, yaitu Secret Service di Linux. OpenSSH menggunakan jalur kunci yang sudah ada. Mode kredensial yang ada memakai asisten Git yang dikonfigurasi.
+Masuk melalui peramban menggunakan [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) untuk GitHub, GitLab, Bitbucket, dan Azure DevOps. Server sendiri mungkin memerlukan OAuth. Kata sandi dan token memerlukan GCM serta penyimpanan kredensial sistem, yaitu Secret Service di Linux. OpenSSH menggunakan jalur kunci yang sudah ada.
 
 Untuk server sendiri, masukkan URL terlebih dahulu, misalnya `https://git.example.org:8443/git`. Untuk port SSH khusus gunakan `ssh://git.example.org:2222`. Layanan lain memerlukan server yang mendukung [OAuth generik GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) untuk login melalui browser.
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

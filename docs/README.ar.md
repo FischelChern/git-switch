@@ -14,6 +14,9 @@
 
 [📥 التثبيت](#install) · [🚀 البدء](#quickstart) · [⌨️ الأوامر](#commands) · [👤 الحسابات](#accounts) · [📚 المستودعات](#repositories) · [🔐 المصادقة](#authentication) · [⚙️ الإعدادات](#settings) · [🛠️ التطوير](#development)
 
+> [!NOTE]
+> تتوفر الخيارات الأربعة والحفظ التلقائي لرمز API في `main`. للاطلاع على القائمة القديمة في الإصدار 1.1.1 المثبت عبر npm أو Releases، راجع [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.ar.md#authentication).
+
 <a name="install"></a>
 
 ## 📥 التثبيت والتحديث
@@ -162,7 +165,11 @@ gits current
 
 ## 📚 المستودعات
 
-تخص الأرقام آخر قائمة حُمّلت بنجاح لهذا الحساب وقد تتغير عند تحديثها. تشمل القائمة مستودعاتك والمستودعات المشتركة ومستودعات المؤسسات، بما فيها الخاصة التي تستطيع الوصول إليها. يتطلب عرض القائمة لحساب SSH رمز API منفصلًا. لا يُحفظ الرمز المؤقت.
+تخص الأرقام آخر قائمة حُمّلت بنجاح لهذا الحساب وقد تتغير عند تحديثها. تشمل القائمة مستودعاتك والمستودعات المشتركة ومستودعات المؤسسات، بما فيها الخاصة التي تستطيع الوصول إليها.
+
+عند استخدام كلمة مرور أو SSH، يطلب `gits 1 -r` رمز API يتيح قراءة المستودعات ويخفي ما تكتبه. بعد نجاح الاستعلام، يحفظ Git Credential Manager الرمز لهذا الحساب بشكل منفصل عن كلمة مرور Git أو مفتاح SSH. يُستخدم الرمز تلقائيًا في الاستعلامات التالية. إذا رفض الخادم الرمز المحفوظ، فأدخل رمزًا جديدًا أو اضغط `Esc` للرجوع. تستخدم واجهة RPC في Gitblit كلمة مرور الحساب عبر HTTP Basic.
+
+تُعيد حسابات الرمز والمتصفح استخدام بيانات تسجيل الدخول. يستخدم `gits 1 -r --ask-token` رمزًا مؤقتًا لاستعلام واحد دون تغيير البيانات المحفوظة. في Gitee، استخدم [رمز وصول شخصيًا](https://gitee.com/profile/personal_access_tokens) من الحساب نفسه.
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` كلمة مرور الحساب / رمز · `2` الدخول بالمتصفح · `3` مفتاح SSH خاص · `4` بيانات Git الحالية
+1. **كلمة مرور الحساب** (الافتراضي) · `--mode password`
+2. **مفتاح SSH خاص** · `--mode ssh`
+3. **رمز وصول** · `--mode token`
+4. **الدخول بالمتصفح** · `--mode browser`
+
+استخدم كلمة المرور فقط إذا كان الخادم يدعمها. تُعامل الحسابات القديمة التي جمعت بين كلمة المرور والرمز كحسابات بكلمة مرور. لاستخدام رمز واحد مع Git وواجهة API، نفّذ `gits -u 1 --mode token --login`.
 
 اختر المنصة ونوع الاستضافة إن توفر. الخادم الخاص وحده يحتاج إلى عنوان. بعد التفويض في المتصفح أكّد اسم صاحب التغيير وبريده أو أدخل البريد إن لم يتوفر. اضغط Esc للإلغاء. تنتهي المهلة بعد خمس دقائق.
 
-يستخدم تسجيل الدخول بالمتصفح [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) ‏(GCM) على GitHub وGitLab وBitbucket وAzure DevOps. قد يتطلب الخادم الخاص إعداد OAuth. تحتاج كلمات المرور والرموز إلى GCM ومخزن بيانات النظام، مع Secret Service على Linux. يستخدم OpenSSH مسار المفتاح الخاص الموجود. تستخدم بيانات الدخول الحالية مساعد Git المضبوط مسبقًا.
+يستخدم تسجيل الدخول بالمتصفح [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) ‏(GCM) على GitHub وGitLab وBitbucket وAzure DevOps. قد يتطلب الخادم الخاص إعداد OAuth. تحتاج كلمات المرور والرموز إلى GCM ومخزن بيانات النظام، مع Secret Service على Linux. يستخدم OpenSSH مسار المفتاح الخاص الموجود.
 
 للخادم الخاص أدخل العنوان أولًا مثل `https://git.example.org:8443/git`. لمنفذ SSH مخصص استخدم `ssh://git.example.org:2222`. تتطلب الخدمات الأخرى خادمًا متوافقًا وإعداد [OAuth العام في GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) للدخول عبر المتصفح.
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

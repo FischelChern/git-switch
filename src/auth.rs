@@ -16,6 +16,9 @@ use std::{
 };
 use zeroize::Zeroizing;
 
+mod api;
+pub use api::ApiToken;
+
 type Secret = Zeroizing<String>;
 fn manager() -> Result<PathBuf> {
     let exe = if cfg!(windows) {
@@ -50,11 +53,25 @@ fn manager() -> Result<PathBuf> {
         .ok_or_else(|| anyhow!("{}", t("need_gcm")))
 }
 
+pub fn require_manager() -> Result<()> {
+    manager().map(|_| ())
+}
+
+fn digest(value: &str) -> String {
+    format!("{:x}", Sha256::digest(value.as_bytes()))[..24].into()
+}
+
 pub fn namespace(p: &Profile) -> String {
+    // 旧密码保留原来的凭证库位置，明确选择的令牌使用独立位置。
+    let slot = match p.mode.as_str() {
+        "password" => "token",
+        "token" => "access-token",
+        mode => mode,
+    };
     let scope = format!(
         "{}|{}|{}|{}|{}|{}",
         p.id,
-        p.mode,
+        slot,
         p.provider,
         p.org,
         p.url(),
@@ -65,10 +82,7 @@ pub fn namespace(p: &Profile) -> String {
     } else {
         format!("{scope}|{}", p.web_base)
     };
-    format!(
-        "git-switch-{}",
-        &format!("{:x}", Sha256::digest(scope.as_bytes()))[..24]
-    )
+    format!("git-switch-{}", digest(&scope))
 }
 
 fn posix(path: &Path) -> String {
@@ -92,7 +106,7 @@ fn manager_env(p: &Profile) -> BTreeMap<String, String> {
         _ => "secretservice",
     };
     let provider = match (p.mode.as_str(), p.provider.as_str()) {
-        ("token", _) => "generic",
+        ("password" | "token", _) => "generic",
         ("browser", _) if p.generic_oauth() => "generic",
         ("browser", "azure") => "azure-repos",
         (_, v) => v,
@@ -182,10 +196,10 @@ fn helper(p: &Profile) -> Result<String> {
     Ok(args.join(" "))
 }
 
-fn secret() -> Result<Secret> {
+fn secret(prompt: &str) -> Result<Secret> {
     ensure!(io::stdin().is_terminal(), "{}", t("need_terminal"));
     loop {
-        let input = crate::input::read(t("hidden"), true)?;
+        let input = crate::input::read(t(prompt), true)?;
         if !input.is_empty() && !input.contains(['\0', '\n', '\r']) {
             return Ok(input);
         }
@@ -247,23 +261,31 @@ fn collect(mut child: Child, browser: bool) -> Result<Zeroizing<Vec<u8>>> {
 
 // Git credential 协议通过标准输入输出传递凭证，禁止写入命令参数和错误消息。
 fn invoke(p: &Profile, op: &str, password: Option<&str>) -> Result<(String, Secret)> {
-    let existing = p.mode == "existing";
-    let mut cmd = if existing {
-        let mut c = Command::new("git");
-        c.args(["credential", "fill"])
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .env("GCM_INTERACTIVE", "never");
-        c
-    } else {
-        let mut c = Command::new(manager()?);
-        c.arg(op)
-            .envs(manager_env(p))
-            .env("GCM_INTERACTIVE", "true")
-            .env("GCM_TRACE", "0")
-            .env("GCM_TRACE_SECRETS", "0");
-        c
-    };
-    let mut child = cmd
+    ensure!(p.managed(), "{}", t("bad_mode"));
+    invoke_scoped(p, op, password, None)
+}
+
+fn invoke_scoped(
+    p: &Profile,
+    op: &str,
+    password: Option<&str>,
+    api_scope: Option<&str>,
+) -> Result<(String, Secret)> {
+    let browser = api_scope.is_none() && op == "get" && p.mode == "browser";
+    let mut vars = manager_env(p);
+    if let Some(scope) = api_scope {
+        vars.insert(
+            "GCM_NAMESPACE".into(),
+            format!("{}-api-{scope}", namespace(p)),
+        );
+        vars.insert("GCM_PROVIDER".into(), "generic".into());
+    }
+    let mut child = Command::new(manager()?)
+        .arg(op)
+        .envs(vars)
+        .env("GCM_INTERACTIVE", if browser { "true" } else { "false" })
+        .env("GCM_TRACE", "0")
+        .env("GCM_TRACE_SECRETS", "0")
         .current_dir(home())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -271,7 +293,12 @@ fn invoke(p: &Profile, op: &str, password: Option<&str>) -> Result<(String, Secr
         .spawn()?;
     {
         let mut input = child.stdin.take().unwrap();
-        writeln!(input, "protocol={}\nhost={}", p.protocol, p.host)?;
+        let protocol = if api_scope.is_some() && p.protocol == "ssh" {
+            "https"
+        } else {
+            &p.protocol
+        };
+        writeln!(input, "protocol={protocol}\nhost={}", p.host)?;
         if !p.org.is_empty() {
             writeln!(input, "path={}/", p.org)?;
         }
@@ -283,7 +310,7 @@ fn invoke(p: &Profile, op: &str, password: Option<&str>) -> Result<(String, Secr
         }
         writeln!(input)?;
     }
-    let bytes = collect(child, op == "get" && p.mode == "browser")?;
+    let bytes = collect(child, browser)?;
     if op != "get" {
         return Ok((String::new(), Zeroizing::new(String::new())));
     }
@@ -411,6 +438,9 @@ pub fn authorize(p: &mut Profile) -> Result<Grant> {
 }
 
 pub fn erase(p: &Profile) -> Result<()> {
+    for scope in &p.api_scopes {
+        invoke_scoped(p, "erase", None, Some(scope))?;
+    }
     if p.managed() {
         invoke(p, "erase", None)?;
     }
@@ -433,19 +463,14 @@ pub fn login(p: &Profile) -> Result<()> {
         println!("{}", tr!("waiting", p.host.as_str()));
         invoke(p, "get", None)?.1
     } else {
-        secret()?
+        secret(if p.mode == "password" {
+            "hidden_password"
+        } else {
+            "hidden_token"
+        })?
     };
     invoke(p, "store", Some(&password))?;
     Ok(())
-}
-pub fn api_secret(p: &Profile, once: bool) -> Result<Secret> {
-    if p.mode == "ssh" || once {
-        println!("{}", t("token_once"));
-        secret()
-    } else {
-        oauth_ready(p)?;
-        Ok(invoke(p, "get", None)?.1)
-    }
 }
 
 pub fn config(p: &Profile) -> Result<Config> {

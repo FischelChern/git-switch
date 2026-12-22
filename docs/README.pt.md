@@ -14,6 +14,9 @@ Mude de conta Git por repositório, escolha uma conta global e clone por número
 
 [📥 Instalar](#install) · [🚀 Primeiros passos](#quickstart) · [⌨️ Comandos](#commands) · [👤 Contas](#accounts) · [📚 Repositórios](#repositories) · [🔐 Autenticação](#authentication) · [⚙️ Definições](#settings) · [🛠️ Desenvolvimento](#development)
 
+> [!NOTE]
+> As quatro opções e o salvamento automático do token da API estão em `main`. Para o menu da versão 1.1.1 instalada pelo npm ou por Releases, consulte [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.pt.md#authentication).
+
 <a name="install"></a>
 
 ## 📥 Instalação e atualização
@@ -162,7 +165,11 @@ Escolha uma conta em `gits -l` ou use `gits -l 1` para ver os detalhes. A lista 
 
 ## 📚 Repositórios
 
-Os números vêm da última consulta bem-sucedida desta conta e podem mudar ao atualizar a lista. A lista inclui repositórios próprios, partilhados e de organizações, incluindo os privados acessíveis. Os perfis SSH precisam de um token da API para listar. O token temporário não fica guardado.
+Os números vêm da última consulta bem-sucedida desta conta e podem mudar ao atualizar a lista. A lista inclui repositórios próprios, partilhados e de organizações, incluindo os privados acessíveis.
+
+Com senha ou SSH, `gits 1 -r` pede um token da API com permissão de leitura dos repositórios. A entrada fica oculta. Após uma consulta bem-sucedida, o Git Credential Manager salva o token para esse perfil, separado da senha do Git ou da chave SSH. As consultas seguintes o reutilizam. Se o servidor recusar o token salvo, informe outro ou pressione `Esc` para voltar. A API RPC do Gitblit usa a senha da conta com HTTP Basic.
+
+Os perfis com token ou login pelo navegador reutilizam suas credenciais. `gits 1 -r --ask-token` usa um token temporário para uma única consulta, sem alterar as credenciais salvas. No Gitee, use um [token pessoal](https://gitee.com/profile/personal_access_tokens) da mesma conta.
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` Senha da conta / token · `2` Entrar pelo navegador · `3` Chave privada SSH · `4` Credenciais Git existentes
+1. **Senha da conta** (padrão) · `--mode password`
+2. **Chave privada SSH** · `--mode ssh`
+3. **Token** · `--mode token`
+4. **Entrar pelo navegador** · `--mode browser`
+
+Use uma senha somente se o servidor aceitar. Os antigos perfis de senha ou token passam a usar senha por padrão. Para usar o mesmo token no Git e na API, execute `gits -u 1 --mode token --login`.
 
 Escolha a plataforma e o tipo de alojamento quando disponível. Só é preciso indicar o endereço para servidores próprios. Após a autorização no navegador, confirme o nome e o email do commit ou preencha o email em falta. Esc cancela a autorização. O limite é de cinco minutos.
 
-A autenticação pelo navegador usa o [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) no GitHub, GitLab, Bitbucket e Azure DevOps. Servidores próprios podem exigir OAuth. Senhas e tokens precisam do GCM e do cofre do sistema, com Secret Service no Linux. O OpenSSH usa o caminho de uma chave existente. As credenciais existentes usam o assistente Git configurado.
+A autenticação pelo navegador usa o [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) no GitHub, GitLab, Bitbucket e Azure DevOps. Servidores próprios podem exigir OAuth. Senhas e tokens precisam do GCM e do cofre do sistema, com Secret Service no Linux. O OpenSSH usa o caminho de uma chave existente.
 
 Para um servidor próprio, indique primeiro o URL, como `https://git.example.org:8443/git`. Para outra porta SSH, use `ssh://git.example.org:2222`. Outros serviços exigem um servidor compatível e [OAuth genérico do GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) para iniciar sessão no navegador.
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

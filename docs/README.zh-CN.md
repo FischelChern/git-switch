@@ -14,6 +14,9 @@
 
 [📥 安装](#install) · [🚀 快速上手](#quickstart) · [⌨️ 命令速查](#commands) · [👤 账号管理](#accounts) · [📚 仓库与克隆](#repositories) · [🔐 认证](#authentication) · [⚙️ 设置](#settings) · [🛠️ 开发](#development)
 
+> [!NOTE]
+> 以下四种认证方式及自动保存 API 令牌的功能已合入 `main`。通过 npm 或 Releases 安装的 1.1.1 仍使用旧菜单，见 [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.zh-CN.md#authentication)。
+
 <a name="install"></a>
 
 ## 📥 安装与更新
@@ -162,7 +165,11 @@ gits current
 
 ## 📚 仓库与克隆
 
-仓库编号属于该账号最近一次成功的查询结果，刷新后可能变化。列表合并个人、协作和组织仓库，包含有权访问的私有项目。SSH 档案查列表还需 API Token，临时输入不会保存。
+仓库编号属于该账号最近一次成功的查询结果，刷新后可能变化。列表合并个人、协作和组织仓库，包含有权访问的私有项目。
+
+使用账号密码或 SSH 时，首次执行 `gits 1 -r` 会单独提示输入有仓库读取权限的 API 令牌，输入时不回显。查询成功后，Git Credential Manager 会把令牌按账号保存到系统凭证库，与 Git 密码和 SSH 私钥分开。下次查询自动复用。已保存的令牌被拒绝时，可输入新令牌或按 `Esc` 返回。Gitblit 的 RPC 接口使用账号密码进行 HTTP Basic 认证。
+
+令牌和浏览器授权模式直接复用登录凭证。`gits 1 -r --ask-token` 只在本次查询使用临时令牌，不覆盖已保存的凭证。使用 Gitee 时，请填写同一账号的[私人令牌](https://gitee.com/profile/personal_access_tokens)。
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` 账号密码 / Token · `2` 浏览器授权 · `3` SSH 私钥 · `4` 已有 Git 凭证
+1. **账号密码**（默认） · `--mode password`
+2. **SSH 私钥** · `--mode ssh`
+3. **令牌** · `--mode token`
+4. **浏览器授权** · `--mode browser`
+
+仅在服务器允许时使用账号密码。旧版“密码 / Token”档案默认按密码处理。要让 Git 和 API 共用一个令牌，执行 `gits -u 1 --mode token --login`。
 
 选择平台后，支持自建的平台会显示托管方式。官方托管自动使用默认地址，仅自建服务需要填写服务器。选浏览器授权后先登录，再确认自动填入的提交姓名和邮箱、填写备注。平台未提供邮箱时需手填。按 Esc 取消授权，等待超过 5 分钟会自动退出。
 
-GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）完成。自建服务可能需要配置 OAuth。密码或 Token 登录也需 GCM 和系统凭证库，Linux 需 Secret Service。OpenSSH 只引用现有私钥路径。已有凭证模式复用 Git 助手。
+GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）完成。自建服务可能需要配置 OAuth。密码或 Token 登录也需 GCM 和系统凭证库，Linux 需 Secret Service。OpenSSH 只引用现有私钥路径。
 
 官方托管自动使用平台地址。自建服务先填网址，再选认证方式。Web 地址可带端口和部署路径，如 `https://git.example.org:8443/git`。非标准 SSH 端口可填 `ssh://git.example.org:2222`。其他主机的浏览器授权需要服务端支持并配置 [GCM 通用 OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md)。缺少配置会停止授权，不会改用密码。
 
@@ -233,10 +245,10 @@ GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credent
 | Forgejo | forgejo | Codeberg 或自建域名 | 需实例支持并配置通用 OAuth |
 | 其他 Git 服务 | custom | 自定义域名和端口 | 需实例支持并配置通用 OAuth |
 
-- **密码 / Token** 使用 `--mode token`。按平台要求填写 Git 的认证用户名和 Token。部分服务已停用账号密码，权限和有效期由服务器决定。保存时不会发起远程读写。
-- **浏览器** 使用 `--mode browser`，通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/environment.md) 授权。请在浏览器里核对选择的账号，GitLab 返回通用认证用户名 `oauth2`，工具无法从该字段核对实际用户。自建实例可能需要管理员配置 OAuth 应用。Azure DevOps 需提供 `--org`，例如 `--org contoso`。删除本地档案不会撤销服务端授权或清除操作系统共享的单点登录。
+- **账号密码** 使用 `--mode password`。输入 Git 登录账号和密码。保存时不会发起远程读写。
 - **SSH** 使用 `--mode ssh`，仅引用已有私钥绝对路径，私钥口令由 OpenSSH 或 ssh-agent 处理。默认 SSH 用户为 `git`，Gitblit 和 SourceForge 默认使用登录账号，允许通过 `--ssh-user` 修改。匹配主机时使用 `ssh -F none`，绕开 SSH 配置中的额外私钥，依赖 Host 别名或跳板机时请留意。其他主机仍走普通 SSH。
-- **已有凭证** 使用 `--mode existing`，复用系统 Git 助手并提供登录用户名。助手需能按用户名匹配。该模式不导入、不删除外部凭证。
+- **令牌** 使用 `--mode token`。请根据平台要求填写 Git 认证用户名和令牌。如果还需要查询仓库，请授予相应的 API 读取权限。
+- **浏览器** 使用 `--mode browser`，通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/environment.md) 授权。请在浏览器里核对选择的账号，GitLab 返回通用认证用户名 `oauth2`，工具无法从该字段核对实际用户。自建实例可能需要管理员配置 OAuth 应用。Azure DevOps 需提供 `--org`，例如 `--org contoso`。删除本地档案不会撤销服务端授权或清除操作系统共享的单点登录。
 
 </details>
 
@@ -275,6 +287,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

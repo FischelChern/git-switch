@@ -24,7 +24,7 @@ fn validate(key: &str, value: &str) -> Result<()> {
             let mode = if value.starts_with("ssh://") {
                 "ssh"
             } else {
-                "existing"
+                "password"
             };
             remote::connection(value, mode, true)?;
         }
@@ -150,11 +150,13 @@ impl<'a> Form<'a> {
         Ok(())
     }
 
-    pub fn replace_token(&mut self) -> Result<bool> {
-        Ok(self.answer(
-            "replace_token",
-            |_| Ok(yes(t("replace_token"))?.to_string()),
-        )? == "true")
+    pub fn replace_secret(&mut self, mode: &str) -> Result<bool> {
+        let key = if mode == "password" {
+            "replace_password"
+        } else {
+            "replace_token"
+        };
+        Ok(self.answer(key, |_| Ok(yes(t(key))?.to_string()))? == "true")
     }
 
     // 在提交信息中来回修改无需再次打开浏览器，退回授权前则丢弃这次授权。

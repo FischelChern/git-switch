@@ -14,6 +14,9 @@
 
 [📥 ইনস্টল](#install) · [🚀 শুরু করুন](#quickstart) · [⌨️ কমান্ড](#commands) · [👤 অ্যাকাউন্ট](#accounts) · [📚 রিপোজিটরি](#repositories) · [🔐 প্রমাণীকরণ](#authentication) · [⚙️ সেটিংস](#settings) · [🛠️ ডেভেলপমেন্ট](#development)
 
+> [!NOTE]
+> চারটি বিকল্প ও API টোকেন স্বয়ংক্রিয়ভাবে সংরক্ষণের সুবিধা `main` শাখায় আছে। npm বা Releases থেকে ইনস্টল করা 1.1.1 সংস্করণের পুরোনো মেনুর জন্য [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.bn.md#authentication) দেখুন।
+
 <a name="install"></a>
 
 ## 📥 ইনস্টল ও আপডেট
@@ -162,7 +165,11 @@ gits current
 
 ## 📚 রিপোজিটরি
 
-নম্বরগুলি এই অ্যাকাউন্টের শেষ সফল তালিকা অনুযায়ী। তালিকা নতুন করে আনলে এগুলি বদলাতে পারে। ব্যক্তিগত, অংশীদারির ও সংস্থার রিপোজিটরি এবং অনুমতিপ্রাপ্ত গোপন রিপোজিটরিও দেখা যায়। SSH প্রোফাইলে তালিকার জন্য আলাদা API টোকেন লাগে। অস্থায়ী টোকেন সংরক্ষিত হয় না।
+নম্বরগুলি এই অ্যাকাউন্টের শেষ সফল তালিকা অনুযায়ী। তালিকা নতুন করে আনলে এগুলি বদলাতে পারে। ব্যক্তিগত, অংশীদারির ও সংস্থার রিপোজিটরি এবং অনুমতিপ্রাপ্ত গোপন রিপোজিটরিও দেখা যায়।
+
+পাসওয়ার্ড বা SSH প্রোফাইলের জন্য `gits 1 -r` রিপোজিটরি পড়ার অনুমতিসহ API টোকেন চায়। ইনপুট দেখা যায় না। অনুরোধ সফল হলে Git Credential Manager এই প্রোফাইলের টোকেনটি Git পাসওয়ার্ড বা SSH কী থেকে আলাদা করে সংরক্ষণ করে। পরের বার একই টোকেন ব্যবহার করা হয়। সার্ভার সংরক্ষিত টোকেন প্রত্যাখ্যান করলে নতুন টোকেন দিন বা ফিরে যেতে `Esc` চাপুন। Gitblit-এর RPC API, HTTP Basic দিয়ে অ্যাকাউন্টের পাসওয়ার্ড ব্যবহার করে।
+
+টোকেন ও ব্রাউজার প্রোফাইলে লগইনের তথ্য পুনরায় ব্যবহার করা হয়। `gits 1 -r --ask-token` সংরক্ষিত তথ্য না বদলে একবারের জন্য অস্থায়ী টোকেন ব্যবহার করে। Gitee-এর ক্ষেত্রে একই অ্যাকাউন্টের [ব্যক্তিগত টোকেন](https://gitee.com/profile/personal_access_tokens) ব্যবহার করুন।
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` অ্যাকাউন্টের পাসওয়ার্ড / টোকেন · `2` ব্রাউজারে লগইন · `3` SSH ব্যক্তিগত কী · `4` বিদ্যমান Git লগইন তথ্য
+1. **অ্যাকাউন্টের পাসওয়ার্ড** (ডিফল্ট) · `--mode password`
+2. **SSH ব্যক্তিগত কী** · `--mode ssh`
+3. **টোকেন** · `--mode token`
+4. **ব্রাউজারে লগইন** · `--mode browser`
+
+সার্ভার অনুমতি দিলেই কেবল পাসওয়ার্ড ব্যবহার করুন। পুরোনো পাসওয়ার্ড বা টোকেনের মিলিত বিকল্পকে পাসওয়ার্ড হিসেবে গণ্য করা হয়। Git ও API-এর জন্য একই টোকেন ব্যবহার করতে `gits -u 1 --mode token --login` চালান।
 
 প্ল্যাটফর্মের পর হোস্টিং বিকল্প থাকলে সেটি বাছুন। শুধু নিজস্ব সার্ভারের জন্য ঠিকানা লাগবে। ব্রাউজারে অনুমোদনের পর কমিটের নাম ও ইমেল নিশ্চিত করুন। ইমেল না পেলে নিজে লিখুন। Esc দিয়ে বাতিল করুন। সময়সীমা পাঁচ মিনিট।
 
-GitHub, GitLab, Bitbucket ও Azure DevOps-এ ব্রাউজারে লগইন করতে [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) ব্যবহৃত হয়। নিজস্ব সার্ভারে OAuth সেট করতে হতে পারে। পাসওয়ার্ড বা টোকেনের জন্য GCM ও সিস্টেমের লগইন তথ্যভাণ্ডার লাগে। Linux-এ Secret Service প্রয়োজন। OpenSSH বিদ্যমান ব্যক্তিগত কী-এর পাথ নেয়। বিদ্যমান লগইন তথ্যের জন্য Git সহায়ক ব্যবহৃত হয়।
+GitHub, GitLab, Bitbucket ও Azure DevOps-এ ব্রাউজারে লগইন করতে [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) ব্যবহৃত হয়। নিজস্ব সার্ভারে OAuth সেট করতে হতে পারে। পাসওয়ার্ড বা টোকেনের জন্য GCM ও সিস্টেমের লগইন তথ্যভাণ্ডার লাগে। Linux-এ Secret Service প্রয়োজন। OpenSSH বিদ্যমান ব্যক্তিগত কী-এর পাথ নেয়।
 
 নিজস্ব সার্ভারের জন্য আগে URL লিখুন, যেমন `https://git.example.org:8443/git`। অন্য SSH পোর্টের জন্য `ssh://git.example.org:2222` দিন। অন্য সেবায় ব্রাউজার লগইনের জন্য সার্ভারের সমর্থন ও [GCM OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) সেটিং প্রয়োজন।
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

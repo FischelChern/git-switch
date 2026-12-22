@@ -14,6 +14,9 @@ Changez de compte Git par dépôt, choisissez un compte par défaut et clonez pa
 
 [📥 Installation](#install) · [🚀 Premiers pas](#quickstart) · [⌨️ Commandes](#commands) · [👤 Comptes](#accounts) · [📚 Dépôts](#repositories) · [🔐 Authentification](#authentication) · [⚙️ Paramètres](#settings) · [🛠️ Développement](#development)
 
+> [!NOTE]
+> Les quatre choix et l’enregistrement automatique du jeton API sont disponibles sur `main`. Pour le menu de la version 1.1.1 installée via npm ou Releases, consultez [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.fr.md#authentication).
+
 <a name="install"></a>
 
 ## 📥 Installation et mise à jour
@@ -162,7 +165,11 @@ Dans `gits -l`, sélectionnez un compte ou utilisez `gits -l 1` pour afficher se
 
 ## 📚 Dépôts
 
-Les numéros proviennent de la dernière liste obtenue pour ce compte et peuvent changer après actualisation. La liste inclut les dépôts personnels, partagés et d’organisation, y compris les dépôts privés accessibles. Un profil SSH nécessite un jeton API distinct pour la liste. Ce jeton temporaire n’est pas enregistré.
+Les numéros proviennent de la dernière liste obtenue pour ce compte et peuvent changer après actualisation. La liste inclut les dépôts personnels, partagés et d’organisation, y compris les dépôts privés accessibles.
+
+Avec un mot de passe ou SSH, `gits 1 -r` demande un jeton API autorisé à lire les dépôts. La saisie est masquée. Après une requête réussie, Git Credential Manager le conserve pour ce profil, séparément du mot de passe Git ou de la clé SSH. Il sera réutilisé automatiquement. En cas de refus du jeton enregistré, saisissez un nouveau jeton ou appuyez sur `Esc` pour revenir. Avec Gitblit, l’API RPC utilise le mot de passe du compte via HTTP Basic.
+
+Les profils avec jeton ou connexion par navigateur réutilisent leurs identifiants. `gits 1 -r --ask-token` utilise un jeton temporaire pour cette seule requête sans modifier les identifiants enregistrés. Pour Gitee, utilisez un [jeton personnel](https://gitee.com/profile/personal_access_tokens) du même compte.
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` Mot de passe du compte / jeton · `2` Connexion par navigateur · `3` Clé privée SSH · `4` Identifiants Git existants
+1. **Mot de passe du compte** (par défaut) · `--mode password`
+2. **Clé privée SSH** · `--mode ssh`
+3. **Jeton** · `--mode token`
+4. **Connexion par navigateur** · `--mode browser`
+
+Utilisez un mot de passe uniquement si le serveur l’accepte. Les anciens profils combinés sont traités comme des profils avec mot de passe. Pour utiliser un jeton pour Git et l’API, exécutez `gits -u 1 --mode token --login`.
 
 Sélectionnez la plateforme puis le type d’hébergement si proposé. Seul un serveur personnalisé nécessite une adresse. Après autorisation dans le navigateur, confirmez le nom et l’adresse de commit ou complétez l’adresse manquante. Échap annule l’autorisation, avec un délai maximal de cinq minutes.
 
-La connexion par navigateur utilise [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) pour GitHub, GitLab, Bitbucket et Azure DevOps. Une instance privée peut nécessiter OAuth. Les mots de passe et les jetons nécessitent GCM et le trousseau du système, dont Secret Service sous Linux. OpenSSH utilise le chemin d’une clé existante. Les identifiants existants passent par l’assistant Git configuré.
+La connexion par navigateur utilise [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) pour GitHub, GitLab, Bitbucket et Azure DevOps. Une instance privée peut nécessiter OAuth. Les mots de passe et les jetons nécessitent GCM et le trousseau du système, dont Secret Service sous Linux. OpenSSH utilise le chemin d’une clé existante.
 
 Pour un serveur autohébergé, saisissez d’abord l’URL, par exemple `https://git.example.org:8443/git`. Pour un port SSH personnalisé, utilisez `ssh://git.example.org:2222`. Les autres services nécessitent un serveur compatible et [OAuth générique GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) pour la connexion par navigateur.
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

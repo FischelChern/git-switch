@@ -7,6 +7,9 @@ use std::{
 use tempfile::TempDir;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "cli/api.rs"]
+mod api;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[path = "cli/terminal.rs"]
 mod terminal;
 
@@ -79,15 +82,31 @@ impl Sandbox {
         self.invoke(GITS, args, "", false)
     }
     fn add(&self, account: &str) {
-        self.cli(&[
-            "-a",
-            "--mode",
-            "existing",
-            "--account",
-            account,
-            "--email",
-            &format!("{account}@example.org"),
-        ]);
+        // 用已导入的 Git 身份测试本地绑定，避免访问开发机的凭证库。
+        let dir = self.dir().join("git-switch");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("accounts.json");
+        let mut db: serde_json::Value = if path.exists() {
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap()
+        } else {
+            serde_json::json!({"next_id": 1, "profiles": []})
+        };
+        let id = db["next_id"].as_u64().unwrap();
+        db["profiles"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "id": id, "name": account, "account": account, "mode": "existing",
+                "email": format!("{account}@example.org"), "note": "", "protocol": "https",
+                "provider":"github", "host":"github.com"
+            }));
+        db["next_id"] = (id + 1).into();
+        fs::write(path, serde_json::to_vec(&db).unwrap()).unwrap();
+    }
+    fn default_key(&self) {
+        let dir = self.dir().join(".ssh");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("id_ed25519"), "test fixture").unwrap();
     }
     fn repo(&self, url: &str) {
         self.git(&["init", "-q"]);
@@ -118,6 +137,20 @@ impl Sandbox {
 }
 
 #[test]
+fn imported_credentials_are_not_a_fifth_sign_in_choice() {
+    let s = Sandbox::new();
+    s.add("alice");
+    let before = fs::read(s.dir().join("git-switch/accounts.json")).unwrap();
+    s.fail(&["add", "--mode", "existing"]);
+    s.fail(&["-u1", "--mode", "existing"]);
+    s.fail(&["-u1", "--mode", "other"]);
+    assert!(s.cli(&["-l", "1"]).contains("alice"));
+    assert_eq!(
+        fs::read(s.dir().join("git-switch/accounts.json")).unwrap(),
+        before
+    );
+}
+#[test]
 fn both_commands_and_help_in_ten_languages() {
     let s = Sandbox::new();
     let mut distinct = std::collections::HashSet::new();
@@ -126,6 +159,8 @@ fn both_commands_and_help_in_ten_languages() {
     ] {
         s.cli(&["-s", "language", language]);
         let output = s.cli(&["help"]);
+        let add = s.cli(&["add", "-h"]);
+        assert!(add.contains("--mode password|ssh|token|browser") && !add.contains("|existing"));
         assert!(output.contains("gits -g 3"));
         assert!(output.contains("  U ") && output.contains("  D "));
         for exe in [GITS, FULL] {
@@ -166,10 +201,11 @@ fn menus_preserve_data_on_cancel() {
 #[test]
 fn wizard_shortcuts_stable_ids_and_columns() {
     let s = Sandbox::new();
+    s.default_key();
     s.invoke(
         GITS,
         &["add"],
-        "2\n1\n4\nli\n小李\nli@example.org\n公司\n",
+        "2\n1\n2\nli\n小李\nli@example.org\n公司\n\n\n",
         true,
     );
     s.add("bob");
@@ -421,12 +457,13 @@ exec git upload-pack "$HOME/demo.git""#,
 #[test]
 fn hosted_skips_address_self_hosted_prompts() {
     let s = Sandbox::new();
-    let hosted = s.invoke(GITS, &["-a"], "1\n1\n4\nalice\n\na@b\n\n", true);
+    s.default_key();
+    let hosted = s.invoke(GITS, &["-a"], "1\n1\n2\nalice\n\na@b\n\n\n\n", true);
     assert!(hosted.contains("github.com") && !hosted.contains("仓库服务器"));
     let custom = s.invoke(
         GITS,
         &["add"],
-        "4\n2\ngit.example.org\n4\nbob\n\nb@c\n\n",
+        "4\n2\ngit.example.org\n2\nbob\n\nb@c\n\n\n\n",
         true,
     );
     assert!(custom.contains("仓库服务器") && custom.contains("git.example.org"));
@@ -452,7 +489,7 @@ fi"#,
     let out = s.invoke(
         GITS,
         &["add"],
-        "1\n2\n127.0.0.1:1\n2\nAlice\nme@example.org\nwork\n",
+        "1\n2\n127.0.0.1:1\n4\nAlice\nme@example.org\nwork\n",
         true,
     );
     assert!(
@@ -644,6 +681,7 @@ fn auto_import_uses_host_helpers_deduplicates_and_keeps_notes() {
 fn every_platform_has_fixed_numbers_and_correct_address_order() {
     for id in 1..=11 {
         let s = Sandbox::new();
+        s.default_key();
         let hosted = matches!(id, 1 | 2 | 3 | 4 | 5 | 8 | 10);
         let custom = matches!(id, 6 | 11);
         let mut answers = format!("{id}\n");
@@ -653,7 +691,7 @@ fn every_platform_has_fixed_numbers_and_correct_address_order() {
         if custom {
             answers.push_str("git.example.org\n");
         }
-        answers.push_str("4\nalice\n\na@b\n\n");
+        answers.push_str("2\nalice\n\na@b\n\n\n\n");
         let output = s.invoke(GITS, &["add"], &answers, true);
         assert_eq!(
             output.contains("官方托管") || output.contains("Codeberg"),
@@ -661,18 +699,20 @@ fn every_platform_has_fixed_numbers_and_correct_address_order() {
         );
         assert_eq!(output.contains("仓库服务器"), custom);
         for title in [
-            "1. 账号密码 / Token",
-            "2. 浏览器授权",
-            "3. SSH 私钥",
-            "4. 已有 Git 凭证",
+            "1. 账号密码\n",
+            "2. SSH 私钥",
+            "3. 令牌",
+            "4. 浏览器授权",
+            "认证方式 [1]",
         ] {
             assert!(output.contains(title), "{id} {output}");
         }
+        assert!(!output.contains("已有 Git 凭证"));
         if hosted {
             let custom = s.invoke(
                 GITS,
                 &["add"],
-                &format!("{id}\n2\nhttps://git.example.org:8443/team\n4\nalice\n\na@b\n\n"),
+                &format!("{id}\n2\nhttps://git.example.org:8443/team\n2\nalice\n\na@b\n\n\n\n"),
                 true,
             );
             assert!(custom.find("仓库服务器").unwrap() < custom.find("认证方式").unwrap());
@@ -684,7 +724,7 @@ fn every_platform_has_fixed_numbers_and_correct_address_order() {
 #[test]
 fn generic_browser_auth_never_falls_back_to_a_password() {
     let s = Sandbox::new();
-    let out = s.invoke(GITS, &["-a"], "2\n1\n2\n", false);
+    let out = s.invoke(GITS, &["-a"], "2\n1\n4\n", false);
     assert!(out.contains("oauthClientId") && !out.contains("账号 >"));
     assert!(!s.dir().join("git-switch/accounts.json").exists());
 }
@@ -713,7 +753,7 @@ if test "$1" = get; then echo username=alice; echo password=simulated; fi"#,
     let out = s.invoke(
         GITS,
         &["-a"],
-        "2\n2\nhttps://127.0.0.1:1\n2\nAlice\na@b\n\n",
+        "2\n2\nhttps://127.0.0.1:1\n4\nAlice\na@b\n\n",
         true,
     );
     assert!(out.contains("alice") && !out.contains("simulated"));

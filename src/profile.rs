@@ -23,10 +23,10 @@ pub const PLATFORMS: [(&str, &str, &str); 11] = [
     ("custom", "", ""),
 ];
 pub const MODES: [(&str, &str); 4] = [
-    ("token", "password"),
-    ("browser", "browser"),
+    ("password", "password"),
     ("ssh", "ssh_key"),
-    ("existing", "existing"),
+    ("token", "token"),
+    ("browser", "browser"),
 ];
 pub fn dual_host(provider: &str) -> bool {
     matches!(
@@ -141,6 +141,9 @@ pub struct Profile {
     pub provider: String,
     #[serde(default)]
     pub org: String,
+    // 仅记录已保存令牌的 API 目标摘要，凭证本身由系统凭证库保管。
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub api_scopes: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discovery: Option<Discovery>,
 }
@@ -221,7 +224,16 @@ impl Profile {
         }
     }
     pub fn managed(&self) -> bool {
-        matches!(self.mode.as_str(), "token" | "browser")
+        matches!(self.mode.as_str(), "password" | "token" | "browser")
+    }
+    pub fn has_credentials(&self) -> bool {
+        self.managed() || !self.api_scopes.is_empty()
+    }
+    pub fn mode_label(&self) -> &'static str {
+        t(MODES
+            .iter()
+            .find(|m| m.0 == self.mode)
+            .map_or("existing", |m| m.1))
     }
     pub fn cache(&self) -> PathBuf {
         config_dir()
@@ -262,7 +274,19 @@ impl Profile {
                 t("bad_field")
             );
         }
-        ensure!(MODES.iter().any(|m| m.0 == self.mode), "{}", t("bad_mode"));
+        // existing 仅用于本机 Git 配置导入和读取历史档案。
+        ensure!(
+            self.mode == "existing" || MODES.iter().any(|m| m.0 == self.mode),
+            "{}",
+            t("bad_mode")
+        );
+        ensure!(
+            self.api_scopes
+                .iter()
+                .all(|scope| scope.len() == 24 && scope.bytes().all(|b| b.is_ascii_hexdigit())),
+            "{}",
+            t("bad_field")
+        );
         ensure!(
             PLATFORMS.iter().any(|p| p.0 == self.provider),
             "{}",
@@ -332,6 +356,8 @@ impl Profile {
 
 #[derive(Serialize, Deserialize)]
 pub struct Accounts {
+    #[serde(default)]
+    separate_auth: bool,
     pub next_id: u64,
     pub profiles: Vec<Profile>,
     #[serde(skip)]
@@ -343,6 +369,7 @@ impl Accounts {
         let original = read(&path)?;
         let Some(bytes) = &original else {
             return Ok(Self {
+                separate_auth: true,
                 next_id: 1,
                 profiles: vec![],
                 original: None,
@@ -352,7 +379,11 @@ impl Accounts {
         let mut db: Self = serde_json::from_slice(bytes).map_err(|_| invalid())?;
         db.profiles.sort_by_key(|p| p.id);
         let mut last = 0;
-        for p in &db.profiles {
+        for p in &mut db.profiles {
+            // 旧版把密码和令牌都写成 token。未经明确选择，不把它用作 API 令牌。
+            if !db.separate_auth && p.mode == "token" {
+                p.mode = "password".into();
+            }
             if p.id <= last || p.validate().is_err() {
                 return Err(invalid());
             }
@@ -361,6 +392,7 @@ impl Accounts {
         if db.next_id <= last {
             return Err(invalid());
         }
+        db.separate_auth = true;
         db.original = original;
         Ok(db)
     }

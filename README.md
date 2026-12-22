@@ -14,6 +14,9 @@ Choose the commit name, email and sign-in for each repository. Set a global defa
 
 [📥 Install](#install) · [🚀 Quick start](#quickstart) · [⌨️ Commands](#commands) · [👤 Accounts](#accounts) · [📚 Repositories](#repositories) · [🔐 Authentication](#authentication) · [⚙️ Settings](#settings) · [🛠️ Development](#development)
 
+> [!NOTE]
+> The four choices and automatic API token storage described below are on `main`. For the older menu installed from npm or Releases at version 1.1.1, see [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/README.md#authentication).
+
 <a name="install"></a>
 
 ## 📥 Install and update
@@ -162,7 +165,11 @@ In `gits -l`, select an account to see its details or use `gits -l 1` directly. 
 
 ## 📚 Repositories
 
-Repository numbers belong to one account’s last successful list. Refreshing may change them. Your own and shared repositories appear together, including accessible private and organization repositories. SSH profiles need a separate API token to list repositories. A one-time token is never saved.
+Repository numbers belong to one account’s last successful list. Refreshing may change them. Your own and shared repositories appear together, including accessible private and organization repositories.
+
+For password and SSH profiles, `gits 1 -r` prompts privately for an API token with repository read access. After a successful query, Git Credential Manager saves it for this profile separately from the Git password or SSH key. The next query reuses it. If the server rejects the saved token, enter a replacement or press `Esc` to go back. For Gitblit, the RPC API uses the account password with HTTP Basic authentication.
+
+Token and browser profiles reuse their sign-in credentials. `gits 1 -r --ask-token` always uses a temporary token for one query, leaving saved credentials unchanged. On Gitee, use a [personal access token](https://gitee.com/profile/personal_access_tokens) from the same account.
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` Account password / token · `2` Browser sign-in · `3` SSH private key · `4` Existing Git credentials
+1. **Account password** (default) · `--mode password`
+2. **SSH private key** · `--mode ssh`
+3. **Token** · `--mode token`
+4. **Browser sign-in** · `--mode browser`
+
+Only use a password if your server supports it. Older combined password/token entries default to password. To use a token for both Git and the API, run `gits -u 1 --mode token --login`.
 
 Select the platform and, where offered, hosted or self-hosted. Only a custom server needs an address. Browser login starts before the commit prompts. Confirm the suggested author name and email, or enter a missing email. Esc cancels authorization. It times out after five minutes.
 
-Browser login uses [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) with GitHub, GitLab, Bitbucket and Azure DevOps. Self-hosted services may require OAuth setup. For a password or token, install GCM and enable the system credential store. Linux needs Secret Service. OpenSSH uses an existing private key path. The existing-credentials mode uses your configured Git helper.
+Browser login uses [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) with GitHub, GitLab, Bitbucket and Azure DevOps. Self-hosted services may require OAuth setup. For a password or token, install GCM and enable the system credential store. Linux needs Secret Service. OpenSSH uses an existing private key path.
 
 Choose hosted or self-hosted after selecting a platform. For a self-hosted service, enter the URL before choosing authentication. A URL can include a web port and context path, such as `https://git.example.org:8443/git`. For a nonstandard SSH port use `ssh://git.example.org:2222`. Other hosts require a compatible server and configured [GCM generic OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) for browser login. Missing OAuth settings stop the flow.
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```

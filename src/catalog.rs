@@ -14,9 +14,10 @@ use reqwest::{
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashSet},
-    fs,
+    fmt, fs,
     time::Duration,
 };
+use zeroize::Zeroizing;
 
 pub struct Info {
     pub name: String,
@@ -113,21 +114,20 @@ fn api_host(p: &Profile, port: Option<u16>) -> Result<String> {
         Ok(host.into())
     }
 }
-fn authorization(p: &Profile, once: bool) -> Result<HeaderValue> {
-    let secret = auth::api_secret(p, once)?;
+fn authorization(p: &Profile, once: bool, secret: &str) -> Result<HeaderValue> {
     let basic = p.provider == "gitblit"
         || (matches!(p.provider.as_str(), "azure" | "bitbucket") && (p.mode != "browser" || once));
-    let value = if basic {
+    let value = Zeroizing::new(if basic {
         let user =
             if p.provider == "bitbucket" && p.host == "bitbucket.org" && !p.account.contains('@') {
                 &p.email
             } else {
                 &p.account
             };
-        format!(
-            "Basic {}",
-            STANDARD.encode(format!("{}:{}", user, secret.as_str()))
-        )
+        let pair = Zeroizing::new(format!("{user}:{secret}"));
+        let mut header = "Basic ".to_owned();
+        STANDARD.encode_string(pair.as_bytes(), &mut header);
+        header
     } else {
         ensure!(
             secret.bytes().all(|c| c.is_ascii_graphic()),
@@ -141,8 +141,8 @@ fn authorization(p: &Profile, once: bool) -> Result<HeaderValue> {
         } else {
             "Bearer"
         };
-        format!("{} {}", scheme, secret.as_str())
-    };
+        format!("{scheme} {secret}")
+    });
     let mut header = HeaderValue::from_str(&value).map_err(|_| anyhow!("{}", t("bad_secret")))?;
     header.set_sensitive(true);
     Ok(header)
@@ -152,23 +152,35 @@ struct Api {
     origin: String,
     http: Client,
 }
+
+#[derive(Debug)]
+struct AccessDenied(u16);
+
+impl fmt::Display for AccessDenied {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} (HTTP {})", t("need_api"), self.0)
+    }
+}
+
 impl Api {
-    fn new(p: &Profile, port: Option<u16>, once: bool) -> Result<Self> {
+    fn origin(p: &Profile, port: Option<u16>) -> Result<String> {
         let scheme = if p.protocol == "http" {
             "http"
         } else {
             "https"
         };
-        let origin = if !p.web_base.is_empty() && port.is_none() {
+        Ok(if !p.web_base.is_empty() && port.is_none() {
             p.web_base.clone()
         } else {
             format!("{scheme}://{}", api_host(p, port)?)
-        };
+        })
+    }
+    fn new(origin: String, authorization: HeaderValue) -> Result<Self> {
         let local = url::Url::parse(&origin)?
             .host_str()
             .is_some_and(|v| matches!(v, "127.0.0.1" | "localhost" | "[::1]"));
         let mut headers = HeaderMap::new();
-        headers.insert(AUTHORIZATION, authorization(p, once)?);
+        headers.insert(AUTHORIZATION, authorization);
         let builder = Client::builder();
         let http = if local { builder.no_proxy() } else { builder }
             .default_headers(headers)
@@ -191,15 +203,10 @@ impl Api {
             .send()
             .map_err(|_| anyhow!("{}", t("network_error")))?;
         let status = resp.status().as_u16();
-        ensure!(
-            status == 200,
-            "{} (HTTP {status})",
-            t(if matches!(status, 401 | 403) {
-                "need_api"
-            } else {
-                "api_error"
-            })
-        );
+        if matches!(status, 401 | 403) {
+            bail!(AccessDenied(status));
+        }
+        ensure!(status == 200, "{} (HTTP {status})", t("api_error"));
         let headers = resp.headers().clone();
         Ok((resp.json().map_err(|_| invalid())?, headers))
     }
@@ -470,7 +477,28 @@ pub fn refresh(p: &Profile, org: &str, port: Option<u16>, once: bool) -> Result<
             t("need_org")
         );
     }
-    let entries = collect(&Api::new(p, port, once)?, p, org)?;
+    let origin = Api::origin(p, port)?;
+    let fetch = |token: &auth::ApiToken| {
+        let headers = authorization(p, once, token.value())?;
+        collect(&Api::new(origin.clone(), headers)?, p, org)
+    };
+    let mut token = auth::ApiToken::obtain(
+        p,
+        &origin,
+        if p.provider == "azure" { org } else { "" },
+        once,
+    )?;
+    let entries = match fetch(&token) {
+        Err(err) if err.is::<AccessDenied>() => {
+            let Some(replacement) = token.retry(p)? else {
+                return Err(err);
+            };
+            token = replacement;
+            fetch(&token)?
+        }
+        result => result?,
+    };
+    token.save(p)?;
     let rows: Vec<_> = entries
         .iter()
         .map(|(url, info)| (url, &info.name))
@@ -507,6 +535,26 @@ mod tests {
 
     fn profile(provider: &str, host: &str) -> Profile {
         serde_json::from_value(json!({"id":1,"name":"Alice","email":"a@b","account":"alice","note":"","host":host,"provider":provider,"protocol":"https","mode":"existing"})).unwrap()
+    }
+    #[test]
+    fn api_authentication_matches_provider_and_token_source() {
+        for (provider, mode, once, expected) in [
+            ("gitee", "password", false, "Bearer fixture"),
+            ("github", "browser", false, "Bearer fixture"),
+            ("gitea", "ssh", false, "token fixture"),
+            ("forgejo", "browser", false, "Bearer fixture"),
+            ("forgejo", "browser", true, "token fixture"),
+            ("gitblit", "password", false, "Basic YWxpY2U6Zml4dHVyZQ=="),
+            ("azure", "token", false, "Basic YWxpY2U6Zml4dHVyZQ=="),
+            ("azure", "browser", false, "Bearer fixture"),
+            ("bitbucket", "browser", true, "Basic YWxpY2U6Zml4dHVyZQ=="),
+        ] {
+            let mut p = profile(provider, "example.org");
+            p.mode = mode.into();
+            let header = authorization(&p, once, "fixture").unwrap();
+            assert!(header.is_sensitive());
+            assert_eq!(header, expected);
+        }
     }
     #[test]
     fn all_ten_protocol_roundtrips() {

@@ -14,6 +14,9 @@ Cambia de cuenta Git por repositorio, elige una cuenta global y clona por númer
 
 [📥 Instalar](#install) · [🚀 Primeros pasos](#quickstart) · [⌨️ Comandos](#commands) · [👤 Cuentas](#accounts) · [📚 Repositorios](#repositories) · [🔐 Autenticación](#authentication) · [⚙️ Ajustes](#settings) · [🛠️ Desarrollo](#development)
 
+> [!NOTE]
+> Las cuatro opciones y el guardado automático del token de API están en `main`. Para el menú de la versión 1.1.1 instalada desde npm o Releases, consulta [v1.1.1](https://github.com/FischelChern/git-switch/blob/v1.1.1/docs/README.es.md#authentication).
+
 <a name="install"></a>
 
 ## 📥 Instalación y actualización
@@ -162,7 +165,11 @@ Selecciona una cuenta en `gits -l` o usa `gits -l 1` para ver los detalles. La l
 
 ## 📚 Repositorios
 
-Los números corresponden a la última consulta correcta de esa cuenta y pueden cambiar al actualizar la lista. Se muestran repositorios propios, compartidos y de organizaciones, incluidos los privados con acceso. Los perfiles SSH requieren un token de API aparte para listar. El token temporal no se guarda.
+Los números corresponden a la última consulta correcta de esa cuenta y pueden cambiar al actualizar la lista. Se muestran repositorios propios, compartidos y de organizaciones, incluidos los privados con acceso.
+
+Con contraseña o SSH, `gits 1 -r` solicita un token de API con permiso de lectura de repositorios sin mostrar lo que escribes. Si la consulta tiene éxito, Git Credential Manager lo guarda para ese perfil por separado de la contraseña de Git o la clave SSH. Las consultas siguientes lo reutilizan. Si el servidor rechaza el token guardado, introduce otro o pulsa `Esc` para volver. La API RPC de Gitblit utiliza la contraseña de la cuenta con HTTP Basic.
+
+Los perfiles con token o acceso por navegador reutilizan sus credenciales. `gits 1 -r --ask-token` usa un token temporal para una consulta sin modificar las credenciales guardadas. En Gitee, utiliza un [token personal](https://gitee.com/profile/personal_access_tokens) de la misma cuenta.
 
 ```sh
 gits 1 -r
@@ -203,11 +210,16 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-`1` Contraseña de cuenta / token · `2` Acceso por navegador · `3` Clave privada SSH · `4` Credenciales Git existentes
+1. **Contraseña de la cuenta** (por defecto) · `--mode password`
+2. **Clave privada SSH** · `--mode ssh`
+3. **Token** · `--mode token`
+4. **Acceso por navegador** · `--mode browser`
+
+Usa una contraseña solo si el servidor la admite. Los perfiles antiguos de contraseña o token se tratan como perfiles de contraseña. Para usar un mismo token con Git y la API, ejecuta `gits -u 1 --mode token --login`.
 
 Elige la plataforma y el tipo de alojamiento si se ofrece. Solo un servidor propio requiere una dirección. Tras la autorización en el navegador, confirma el nombre y correo del commit o añade el correo si falta. Esc cancela la autorización. El tiempo límite es de cinco minutos.
 
-El inicio de sesión por navegador usa [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) para GitHub, GitLab, Bitbucket y Azure DevOps. Las instancias propias pueden necesitar OAuth. Las contraseñas y los tokens requieren GCM y el almacén del sistema, con Secret Service en Linux. OpenSSH usa la ruta de una clave existente. Las credenciales existentes usan el asistente Git configurado.
+El inicio de sesión por navegador usa [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) para GitHub, GitLab, Bitbucket y Azure DevOps. Las instancias propias pueden necesitar OAuth. Las contraseñas y los tokens requieren GCM y el almacén del sistema, con Secret Service en Linux. OpenSSH usa la ruta de una clave existente.
 
 En un servidor propio, introduce antes la URL, como `https://git.example.org:8443/git`. Para otro puerto SSH usa `ssh://git.example.org:2222`. Otros servicios requieren un servidor compatible y [OAuth genérico de GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) para acceder desde el navegador.
 
@@ -239,6 +251,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
+cargo run --release --locked --bin gits -- add -h
 npm test
 npm pack --ignore-scripts
 ```
