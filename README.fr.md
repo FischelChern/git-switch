@@ -23,7 +23,9 @@ cargo install --path . --locked
 
 L’interface démarre en chinois simplifié. Votre choix de langue est enregistré et s’applique à toute l’aide. Ajoutez un compte dans n’importe quel répertoire, puis sélectionnez son numéro dans un dépôt Git. Les exemples utilisent le compte 1.
 
-Choisissez avec ↑↓ et Entrée ou tapez le numéro. Sélectionnez la plateforme puis le type d’hébergement si proposé. Seul un serveur personnalisé nécessite une adresse. Après autorisation dans le navigateur, confirmez le nom et l’adresse de commit ou complétez l’adresse manquante. Échap annule l’autorisation, avec un délai maximal de cinq minutes.
+`↑↓ ou numéro  Entrée Valider  ⌫ / Del Modifier  Esc Retour`
+
+Sélectionnez la plateforme puis le type d’hébergement si proposé. Seul un serveur personnalisé nécessite une adresse. Après autorisation dans le navigateur, confirmez le nom et l’adresse de commit ou complétez l’adresse manquante. Échap annule l’autorisation, avec un délai maximal de cinq minutes.
 
 ```sh
 gits -s language fr
@@ -40,6 +42,8 @@ gits current
 | --- | --- | --- |
 | `gits add` | `gits -a` | Ajouter des identifiants |
 | `gits list` | `gits -l` | Lister les comptes |
+| `gits list 1` | `gits -l 1` | Détails du compte Git |
+| `gits get` | `gits -g` | Comptes et configuration Git de cet ordinateur |
 | `gits update 2` | `gits -u 2` | Modifier le compte ou les identifiants |
 | `gits del 2` | `gits -d 2` | Supprimer le compte et les identifiants gérés |
 | `gits 1` | `git-switch 1` | Changer de compte pour ce dépôt |
@@ -54,6 +58,10 @@ gits current
 | `gits --version` | `gits -v` | Afficher la version |
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
+
+`gits get` ou `gits -g` analyse les projets accessibles du dossier personnel et des dossiers ajoutés. Les identités Git sont importées dans `gits list` sans doublons et les notes sont conservées. Les dossiers cachés, caches et dépendances sont ignorés. Aucun mot de passe, jeton ou contenu de clé n’est importé. Complétez les identités à confirmer avec `gits -u ID`. `gits -g 3` définit le compte global.
+
+Dans `gits -l`, sélectionnez un compte ou utilisez `gits -l 1` pour afficher ses détails. La liste indique les noms, les chemins et l’origine locale ou globale du compte. La recherche en lecture seule couvre `~/WorkSpace`, le dépôt courant et les projets déjà sélectionnés. Ajoutez des dossiers avec `GIT_SWITCH_SCAN_ROOTS`.
 
 Les numéros proviennent de la dernière liste obtenue pour ce compte et peuvent changer après actualisation. La liste inclut les dépôts personnels, partagés et d’organisation, y compris les dépôts privés accessibles. Un profil SSH nécessite un jeton API distinct pour la liste. Ce jeton temporaire n’est pas enregistré.
 
@@ -73,7 +81,7 @@ Les paramètres locaux priment sur les paramètres globaux. Les worktrees partag
 
 ## Paramètres et désinstallation
 
-`gits -s` · ↑↓ Déplacer  Entrée Choisir  Chiffre Accès direct  Esc / 0 Retour
+`gits -s` · ↑↓ ou numéro  Entrée Valider  ⌫ / Del Modifier  Esc Retour
 
 ```sh
 gits -s

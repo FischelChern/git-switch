@@ -23,7 +23,9 @@ cargo install --path . --locked
 
 命令行默认简体中文，选择的语言会保存，所有帮助入口都会跟随。可以在任意目录添加账号，然后进入 Git 仓库选择编号。示例使用 1 号账号。例如，`gits -s language en` 切到英文，`gits -s language zh-CN` 切回简体中文。
 
-选择菜单可用 ↑↓ 和回车，或直接按数字。选择平台后，支持自建的平台会显示托管方式。官方托管自动使用默认地址，仅自建服务需要填写服务器。选浏览器授权后先登录，再确认自动填入的提交姓名和邮箱、填写备注。平台未提供邮箱时需手填。按 Esc 取消授权，等待超过 5 分钟会自动退出。
+`↑↓ 或数字  ↵ 确认  ⌫ / Del 修改  Esc 返回`
+
+选择平台后，支持自建的平台会显示托管方式。官方托管自动使用默认地址，仅自建服务需要填写服务器。选浏览器授权后先登录，再确认自动填入的提交姓名和邮箱、填写备注。平台未提供邮箱时需手填。按 Esc 取消授权，等待超过 5 分钟会自动退出。
 
 ```sh
 gits -s language zh-CN
@@ -40,6 +42,8 @@ gits current
 | --- | --- | --- |
 | `gits add` | `gits -a` | 添加凭证 |
 | `gits list` | `gits -l` | 查看账号列表 |
+| `gits list 1` | `gits -l 1` | Git 账号详情 |
+| `gits get` | `gits -g` | 本机 Git 账号与配置 |
 | `gits update 2` | `gits -u 2` | 修改账号或凭证 |
 | `gits del 2` | `gits -d 2` | 删除账号和托管凭证 |
 | `gits 1` | `git-switch 1` | 切换当前仓库账号 |
@@ -54,6 +58,10 @@ gits current
 | `gits --version` | `gits -v` | 显示版本 |
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
+
+`gits get` 或不带编号的 `gits -g` 会扫描当前用户主目录和附加目录，自动将可识别的 Git 身份去重导入 `gits list`，保留已有备注。跳过隐藏目录、系统缓存、依赖和工具自身。只导入身份信息，不读取或复制密码、Token、私钥内容。仅有提交邮箱时无法确定平台登录名，请用 `gits -u 编号` 补全「待确认」记录后再切换。`gits -g 3` 仍设置 3 号为全局默认。
+
+在 `gits -l` 选择账号，或用 `gits -l 1` 直接查看详情。本地仓库按名称、路径和账号来源展示，区分项目绑定与全局默认，不会跳转目录。只读扫描 `~/WorkSpace`、当前仓库和曾经切换或克隆的项目。可用 `GIT_SWITCH_SCAN_ROOTS` 添加根目录，macOS 和 Linux 用冒号分隔，Windows 用分号分隔。扫描跳过 Git 内部目录、工具自身、符号链接和常见依赖及构建目录。
 
 仓库编号属于该账号最近一次成功的查询结果，刷新后可能变化。列表合并个人、协作和组织仓库，包含有权访问的私有项目。SSH 档案查列表还需 API Token，临时输入不会保存。
 
@@ -73,7 +81,7 @@ GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credent
 
 ## 设置与卸载
 
-`gits -s` · ↑↓ 移动  Enter 选择  数字直选  Esc / 0 返回
+`gits -s` · ↑↓ 或数字  ↵ 确认  ⌫ / Del 修改  Esc 返回
 
 ```sh
 gits -s

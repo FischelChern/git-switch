@@ -312,6 +312,9 @@ impl Repo {
         let mut changes = state.before.clone();
         changes.insert(STATE.into(), vec![]);
         self.apply(changes)?;
+        if !self.global {
+            crate::projects::remember();
+        }
         println!(
             "{}",
             t(if self.global {
@@ -473,7 +476,11 @@ impl Repo {
             after,
         };
         edits.insert(STATE.into(), vec![serde_json::to_string(&binding)?]);
-        self.apply(edits)
+        self.apply(edits)?;
+        if !self.global {
+            crate::projects::remember();
+        }
+        Ok(())
     }
 }
 
@@ -528,4 +535,90 @@ pub fn clone_repo(p: &Profile, address: &str, dir: Option<&str>, skip: bool) -> 
     result.map_err(|e| anyhow!(tr!("bind_error", dest.display(), e)))?;
     println!("{}", tr!("cloned", dest.display()));
     Ok(())
+}
+
+pub fn global_profile() -> Option<u64> {
+    let repo = Repo::open(true).ok()?;
+    let state = repo.state?;
+    if !state.matches(&repo.config) {
+        return None;
+    }
+    state.id.parse().ok()
+}
+
+pub fn project_config(path: &Path) -> Option<Config> {
+    // 让 Git 解析普通仓库、子模块和链接工作树的 .git 文件。只查本地配置。
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["config", "--local", "--no-includes", "--null", "--list"])
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_COMMON_DIR")
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let mut config = Config::new();
+    for row in std::str::from_utf8(&output.stdout)
+        .ok()?
+        .split_terminator('\0')
+    {
+        let (key, value) = row.split_once('\n').unwrap_or((row, ""));
+        if key == "remote.origin.url"
+            && value
+                .trim_end_matches('/')
+                .trim_end_matches(".git")
+                .to_lowercase()
+                .ends_with("fischelchern/git-switch")
+        {
+            return None;
+        }
+        config.entry(key.to_owned()).or_default().push(value.into());
+    }
+    Some(config)
+}
+pub fn project_scope(path: &Path, p: &Profile, default: bool) -> Option<&'static str> {
+    let config = project_config(path)?;
+    if let Some(value) = values(&config, STATE).first() {
+        let state = Binding::parse(value).ok()?;
+        return (state.id == p.id.to_string()).then_some(if state.matches(&config) {
+            "local"
+        } else {
+            "changed"
+        });
+    }
+    if let Some(source) = &p.discovery {
+        if source.projects.contains(path) {
+            let matches = ["user.name", "user.email"]
+                .iter()
+                .zip([&p.name, &p.email])
+                .all(|(k, v)| values(&config, k).last().is_none_or(|field| field == v));
+            if matches && (!source.global || global_profile().is_none()) {
+                return Some(if source.global { "global" } else { "local" });
+            }
+        }
+    }
+    if !default {
+        return None;
+    }
+    // 若手工指定了不同提交身份，不将其误报为继承全局账号。
+    for (key, expected) in [
+        ("user.name", &p.name),
+        ("user.email", &p.email),
+        ("author.name", &p.name),
+        ("author.email", &p.email),
+        ("committer.name", &p.name),
+        ("committer.email", &p.email),
+    ] {
+        if values(&config, key).last().is_some_and(|v| v != expected) {
+            return None;
+        }
+    }
+    Some("global")
+}
+
+pub fn global_config() -> Result<Config> {
+    Ok(Repo::open(true)?.config)
 }

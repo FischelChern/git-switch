@@ -20,6 +20,7 @@ mod git;
 mod i18n;
 mod menu;
 mod profile;
+mod projects;
 mod remote;
 mod settings;
 

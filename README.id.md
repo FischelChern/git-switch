@@ -23,7 +23,9 @@ cargo install --path . --locked
 
 Bahasa awal adalah Mandarin sederhana. Pilihan bahasa disimpan dan berlaku untuk seluruh bantuan. Tambahkan akun dari direktori mana pun, lalu pilih nomornya di repositori Git. Contoh ini menggunakan akun 1.
 
-Gunakan ↑↓ dan Enter atau tekan angka. Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
+`↑↓ atau angka  Enter Pilih  ⌫ / Del Edit  Esc Kembali`
+
+Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
 
 ```sh
 gits -s language id
@@ -40,6 +42,8 @@ gits current
 | --- | --- | --- |
 | `gits add` | `gits -a` | Tambah kredensial |
 | `gits list` | `gits -l` | Daftar akun |
+| `gits list 1` | `gits -l 1` | Detail akun Git |
+| `gits get` | `gits -g` | Akun dan konfigurasi Git di komputer ini |
 | `gits update 2` | `gits -u 2` | Edit akun atau kredensial |
 | `gits del 2` | `gits -d 2` | Hapus akun dan kredensial terkelola |
 | `gits 1` | `git-switch 1` | Ganti akun repositori ini |
@@ -54,6 +58,10 @@ gits current
 | `gits --version` | `gits -v` | Tampilkan versi |
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
+
+`gits get` atau `gits -g` memindai proyek di direktori pengguna dan direktori tambahan. Identitas diimpor ke `gits list` tanpa duplikat dan catatan tetap tersimpan. Direktori tersembunyi, cache, dan dependensi dilewati. Kata sandi, token, dan kunci tidak diimpor. Lengkapi akun yang belum dikonfirmasi dengan `gits -u ID`. `gits -g 3` menetapkan akun global.
+
+Pilih akun di `gits -l` atau gunakan `gits -l 1` untuk detail. Daftar menampilkan nama, lokasi, dan sumber akun lokal atau global. Pencarian hanya membaca `~/WorkSpace`, repositori saat ini, dan proyek yang pernah dipilih. Tambahkan direktori dengan `GIT_SWITCH_SCAN_ROOTS`.
 
 Nomor merujuk pada daftar terakhir yang berhasil dimuat untuk akun tersebut. Nomor bisa berubah saat daftar diperbarui. Repositori pribadi, kolaborasi dan organisasi ditampilkan, termasuk repositori privat yang bisa diakses. Profil SSH memerlukan token API terpisah untuk daftar. Token sementara tidak disimpan.
 
@@ -73,7 +81,7 @@ Pengaturan lokal mengalahkan pengaturan global. Semua worktree berbagi konfigura
 
 ## Pengaturan dan penghapusan
 
-`gits -s` · ↑↓ Pindah  Enter Pilih  Angka Langsung  Esc / 0 Kembali
+`gits -s` · ↑↓ atau angka  Enter Pilih  ⌫ / Del Edit  Esc Kembali
 
 ```sh
 gits -s

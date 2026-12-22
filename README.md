@@ -23,7 +23,9 @@ cargo install --path . --locked
 
 The CLI starts in Simplified Chinese. Choose your language once. All help forms use that preference. Add an account anywhere, then enter a Git repository and select its number. The examples use account 1.
 
-Use ↑/↓ and Enter or type an option number. Select the platform and, where offered, hosted or self-hosted. Only a custom server needs an address. Browser login starts before the commit prompts. Confirm the suggested author name and email, or enter a missing email. Esc cancels authorization. It times out after five minutes.
+`↑↓ or number  Enter Confirm  ⌫ / Del Edit  Esc Back`
+
+Select the platform and, where offered, hosted or self-hosted. Only a custom server needs an address. Browser login starts before the commit prompts. Confirm the suggested author name and email, or enter a missing email. Esc cancels authorization. It times out after five minutes.
 
 ```sh
 gits -s language en
@@ -40,6 +42,8 @@ gits current
 | --- | --- | --- |
 | `gits add` | `gits -a` | Add credentials |
 | `gits list` | `gits -l` | List accounts |
+| `gits list 1` | `gits -l 1` | Git account details |
+| `gits get` | `gits -g` | Git accounts and configuration on this computer |
 | `gits update 2` | `gits -u 2` | Edit account or credentials |
 | `gits del 2` | `gits -d 2` | Delete account and managed credentials |
 | `gits 1` | `git-switch 1` | Switch this repository's account |
@@ -54,6 +58,10 @@ gits current
 | `gits --version` | `gits -v` | Show version |
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
+
+`gits get` or `gits -g` scans accessible projects under your home directory and the extra roots below. It imports Git identities into `gits list` and preserves existing notes. It skips hidden directories, caches, dependency folders and the tool itself. No passwords, tokens or key contents are imported. A commit email is not proof of a login. Use `gits -u ID` to complete unconfirmed entries before switching. `gits -g 3` still sets account 3 as the global default.
+
+In `gits -l`, select an account to see its details or use `gits -l 1` directly. The local list shows names, paths and whether each project uses a local binding or the global default. It checks `~/WorkSpace`, the current repository and previously selected projects. Set `GIT_SWITCH_SCAN_ROOTS` to add folders. Repository discovery is read-only.
 
 Repository numbers belong to one account’s last successful list. Refreshing may change them. Your own and shared repositories appear together, including accessible private and organization repositories. SSH profiles need a separate API token to list repositories. A one-time token is never saved.
 
@@ -73,7 +81,7 @@ Local bindings override global defaults. Worktrees share repository settings. Re
 
 ## Settings and removal
 
-`gits -s` · ↑↓ Move  Enter Select  Number Pick  Esc / 0 Back
+`gits -s` · ↑↓ or number  Enter Confirm  ⌫ / Del Edit  Esc Back
 
 ```sh
 gits -s

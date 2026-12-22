@@ -23,7 +23,9 @@ cargo install --path . --locked
 
 La interfaz empieza en chino simplificado. Tu elección de idioma se guarda y se aplica a toda la ayuda. Añade una cuenta en cualquier directorio y selecciona su número dentro de un repositorio Git. Los ejemplos usan la cuenta 1.
 
-Usa ↑↓ e Intro o escribe el número. Elige la plataforma y el tipo de alojamiento si se ofrece. Solo un servidor propio requiere una dirección. Tras la autorización en el navegador, confirma el nombre y correo del commit o añade el correo si falta. Esc cancela la autorización. El tiempo límite es de cinco minutos.
+`↑↓ o número  Intro Confirmar  ⌫ / Del Editar  Esc Volver`
+
+Elige la plataforma y el tipo de alojamiento si se ofrece. Solo un servidor propio requiere una dirección. Tras la autorización en el navegador, confirma el nombre y correo del commit o añade el correo si falta. Esc cancela la autorización. El tiempo límite es de cinco minutos.
 
 ```sh
 gits -s language es
@@ -40,6 +42,8 @@ gits current
 | --- | --- | --- |
 | `gits add` | `gits -a` | Añadir credenciales |
 | `gits list` | `gits -l` | Listar cuentas |
+| `gits list 1` | `gits -l 1` | Detalles de la cuenta Git |
+| `gits get` | `gits -g` | Cuentas y configuración de Git en este equipo |
 | `gits update 2` | `gits -u 2` | Editar cuenta o credenciales |
 | `gits del 2` | `gits -d 2` | Borrar cuenta y credenciales gestionadas |
 | `gits 1` | `git-switch 1` | Cambiar cuenta del repositorio |
@@ -54,6 +58,10 @@ gits current
 | `gits --version` | `gits -v` | Mostrar versión |
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
+
+`gits get` o `gits -g` busca proyectos accesibles en tu carpeta personal y los directorios adicionales. Importa las identidades en `gits list` sin duplicados y conserva las notas. Omite carpetas ocultas, cachés y dependencias. No importa contraseñas, tokens ni claves. Completa las cuentas por confirmar con `gits -u ID`. `gits -g 3` fija la cuenta global.
+
+Selecciona una cuenta en `gits -l` o usa `gits -l 1` para ver los detalles. La lista indica el nombre, la ruta y si se usa la cuenta local o global. La búsqueda de solo lectura abarca `~/WorkSpace`, el repositorio actual y los proyectos ya seleccionados. Añade carpetas con `GIT_SWITCH_SCAN_ROOTS`.
 
 Los números corresponden a la última consulta correcta de esa cuenta y pueden cambiar al actualizar la lista. Se muestran repositorios propios, compartidos y de organizaciones, incluidos los privados con acceso. Los perfiles SSH requieren un token de API aparte para listar. El token temporal no se guarda.
 
@@ -73,7 +81,7 @@ Los ajustes locales prevalecen sobre los globales. Los worktrees comparten la co
 
 ## Ajustes y desinstalación
 
-`gits -s` · ↑↓ Mover  Intro Elegir  Número Directo  Esc / 0 Volver
+`gits -s` · ↑↓ o número  Intro Confirmar  ⌫ / Del Editar  Esc Volver
 
 ```sh
 gits -s

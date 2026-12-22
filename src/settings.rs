@@ -164,6 +164,7 @@ fn uninstall() -> Result<bool> {
             db.profiles.clear();
             Ok(())
         })?;
+        crate::projects::clear()?;
         profile::remove(&config_dir().join("settings.json"))?;
         println!("{}", t("purged"));
     } else {

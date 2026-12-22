@@ -19,7 +19,8 @@ fn help(action: &str) {
     for (cmd, label) in [
         ("gits", "select_id"),
         ("gits add / -a", "add"),
-        ("gits list / -l", "list"),
+        ("gits list / -l [ID]", "list"),
+        ("gits get / -g", "get"),
         ("gits 2 [--remote upstream]", "switch"),
         ("gits -g 3", "global"),
         ("gits 2 clone / -c <URL> [DIR]", "clone"),
@@ -46,7 +47,8 @@ fn help(action: &str) {
         println!("CODE  {}", LANGUAGES.map(|l| l.0).join("  "));
     }
 }
-fn table(rows: Vec<Vec<String>>) {
+fn aligned(rows: Vec<Vec<String>>) -> Vec<String> {
+    let mut lines = vec![];
     let widths: Vec<_> = (0..rows[0].len())
         .map(|i| rows.iter().map(|row| row[i].width()).max().unwrap())
         .collect();
@@ -56,29 +58,49 @@ fn table(rows: Vec<Vec<String>>) {
             line.push_str(value);
             line.push_str(&" ".repeat(width - value.width() + 2));
         }
-        println!("{}", line.trim_end());
+        lines.push(line.trim_end().to_owned());
+    }
+    lines
+}
+pub(crate) fn table(rows: Vec<Vec<String>>) {
+    for line in aligned(rows) {
+        println!("{line}");
     }
 }
-fn platform(provider: &str) -> &'static str {
+pub(crate) fn platform(provider: &str) -> &'static str {
     PLATFORMS
         .iter()
         .find(|p| p.0 == provider && p.0 != "custom")
         .map_or(t("custom"), |p| p.1)
 }
-fn list(db: &Accounts) {
-    if db.profiles.is_empty() {
-        println!("{}", t("empty"));
-        return;
+
+fn label(p: &Profile) -> &str {
+    if p.host.is_empty() {
+        t("global")
+    } else {
+        platform(&p.provider)
     }
-    let mut rows = vec![["number", "platform", "name", "account", "note"]
-        .map(|key| t(key).to_string())
+}
+fn account(p: &Profile) -> &str {
+    if p.account.is_empty() {
+        t("pending_account")
+    } else {
+        &p.account
+    }
+}
+fn account_rows(db: &Accounts) -> Vec<Vec<String>> {
+    let mut rows = vec![["platform", "name", "account", "note"]
+        .map(|k| t(k).to_string())
         .to_vec()];
     for p in &db.profiles {
         rows.push(vec![
-            p.id.to_string(),
-            platform(&p.provider).into(),
-            p.name.clone(),
-            p.account.clone(),
+            label(p).into(),
+            if p.name.is_empty() {
+                "—".into()
+            } else {
+                p.name.clone()
+            },
+            account(p).into(),
             if p.note.is_empty() {
                 "—".into()
             } else {
@@ -86,34 +108,103 @@ fn list(db: &Accounts) {
             },
         ]);
     }
-    table(rows)
+    rows
+}
+
+fn show_numbered(mut rows: Vec<Vec<String>>, ids: &[u64]) -> Result<Option<usize>> {
+    if !menu::interactive() {
+        rows[0].insert(0, t("number").into());
+        for (row, id) in rows[1..].iter_mut().zip(ids) {
+            row.insert(0, id.to_string());
+        }
+        table(rows);
+        return Ok(None);
+    }
+    let rows = aligned(rows);
+    println!("  {}  {}", t("number"), rows[0]);
+    let n = menu::numbered(&rows[1..], ids, 0)?;
+    Ok(n.checked_sub(1))
+}
+
+fn details(p: &Profile) {
+    println!("\n{}  #{}", t("details"), p.id);
+    let mode = MODES.iter().find(|m| m.0 == p.mode).unwrap().1;
+    let fields = [
+        ("platform", label(p)),
+        ("account", account(p)),
+        ("commit_name", &p.name),
+        ("email", &p.email),
+        (
+            "auth_method",
+            if p.pending() {
+                t("pending_account")
+            } else {
+                t(mode)
+            },
+        ),
+        ("host", &p.host),
+        ("note", if p.note.is_empty() { "—" } else { &p.note }),
+    ];
+    table(
+        fields
+            .into_iter()
+            .map(|(k, v)| vec![t(k).to_string(), v.to_string()])
+            .collect(),
+    );
+    if let Some(d) = &p.discovery {
+        println!(
+            "{}  {}",
+            t("helper"),
+            if d.helper.is_empty() {
+                "—"
+            } else {
+                &d.helper
+            }
+        );
+    }
+    if p.pending() {
+        println!("{}", tr!("finish_import", p.id));
+    }
+    let projects = crate::projects::for_profile(p);
+    println!("\n{}  ({})", t("projects"), projects.len());
+    if !projects.is_empty() {
+        let mut rows = vec![["repo_name", "location", "scope"]
+            .map(|k| t(k).to_string())
+            .to_vec()];
+        for item in projects {
+            let name = item
+                .path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            rows.push(vec![
+                name,
+                item.path.display().to_string(),
+                t(item.scope).to_string(),
+            ]);
+        }
+        table(rows);
+    }
+}
+
+fn accounts(db: &Accounts) -> Result<Option<u64>> {
+    if db.profiles.is_empty() {
+        println!("{}", t("empty"));
+        return Ok(None);
+    }
+    let ids: Vec<_> = db.profiles.iter().map(|p| p.id).collect();
+    Ok(show_numbered(account_rows(db), &ids)?.map(|index| ids[index]))
 }
 fn select(db: &Accounts) -> Result<u64> {
-    if menu::interactive() && !db.profiles.is_empty() {
-        println!("{}", t("select_id"));
-        let ids: Vec<_> = db.profiles.iter().map(|p| p.id).collect();
-        let titles: Vec<_> = db
-            .profiles
-            .iter()
-            .map(|p| {
-                format!(
-                    "{}  {}  {}  {}",
-                    platform(&p.provider),
-                    p.name,
-                    p.account,
-                    p.note
-                )
-            })
-            .collect();
-        let index = menu::numbered(&titles, &ids, 0)?;
-        ensure!(index != 0, "{}", t("cancelled"));
-        return Ok(ids[index - 1]);
-    }
-    list(db);
     ensure!(!db.profiles.is_empty(), "{}", t("empty"));
+    if let Some(id) = accounts(db)? {
+        return Ok(id);
+    }
+    ensure!(!menu::interactive(), "{}", t("cancelled"));
     number(&ask(t("select_id"), None)?)
 }
-fn repos(p: &Profile, items: Vec<catalog::Info>) {
+fn repos(p: &Profile, items: Vec<catalog::Info>) -> Result<()> {
     println!(
         "{}  {} @ {}  ·  {}",
         p.id,
@@ -122,26 +213,42 @@ fn repos(p: &Profile, items: Vec<catalog::Info>) {
         tr!("repo_count", items.len())
     );
     if items.is_empty() {
-        return;
+        return Ok(());
     }
-    let mut rows = vec![["number", "relation", "visibility", "repo_name"]
-        .map(|k| t(k).into())
+    let mut rows = vec![["relation", "visibility", "repo_name"]
+        .map(|k| t(k).to_string())
         .to_vec()];
-    for (i, item) in items.into_iter().enumerate() {
+    for item in &items {
         let name = if matches!(item.owner, "personal" | "collaborator") {
             item.name.rsplit('/').next().unwrap()
         } else {
             &item.name
         };
         rows.push(vec![
-            (i + 1).to_string(),
             t(item.owner).into(),
             t(item.visibility).into(),
             name.into(),
         ]);
     }
-    table(rows);
-    println!("{}", tr!("clone_first", p.id));
+    let ids: Vec<_> = (1..=items.len() as u64).collect();
+    if let Some(index) = show_numbered(rows, &ids)? {
+        let item = &items[index];
+        let url = catalog::lookup(p, index + 1)?;
+        println!(
+            "\n{}  {}  {}  {}\n{}",
+            t("repo_name"),
+            item.name,
+            t(item.owner),
+            t(item.visibility),
+            url
+        );
+        if yes(t("clone_now"))? {
+            clone_repo(p, &url, None, false)?;
+        }
+    } else if !menu::interactive() {
+        println!("{}", tr!("clone_first", p.id));
+    }
+    Ok(())
 }
 fn number(value: &str) -> Result<u64> {
     value
@@ -248,13 +355,19 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
         .cloned()
         .or_else(|| {
             old.filter(|p| modes.iter().any(|m| m.0 == p.mode))
-                .map(|p| p.mode.clone())
+                .map(|p| {
+                    if p.pending() && p.protocol == "ssh" {
+                        "ssh".into()
+                    } else {
+                        p.mode.clone()
+                    }
+                })
         })
         .unwrap_or_else(|| "token".into());
     if interactive {
         mode = pick("auth_method", &modes, &mode)?.into();
     }
-    let prior = old.filter(|p| p.provider == provider);
+    let prior = old.filter(|p| !p.host.is_empty() && p.provider == provider);
     let mut server = if custom {
         String::new()
     } else {
@@ -263,7 +376,7 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
     if let Some(p) = prior.filter(|p| {
         !interactive || (custom && p.host != remote::normalize(official, &provider, &p.mode))
     }) {
-        server = if (p.mode == "ssh") == (mode == "ssh") {
+        server = if (p.protocol == "ssh") == (mode == "ssh") {
             p.url()
         } else {
             p.host.split(':').next().unwrap().into()
@@ -309,6 +422,7 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
             || old.is_some_and(|p| p.mode != "browser" || p.host != host || p.provider != provider))
     {
         let mut p = Profile {
+            discovery: None,
             id,
             account: String::new(),
             name: String::new(),
@@ -383,6 +497,7 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
         )?;
     }
     let p = Profile {
+        discovery: None,
         id,
         name,
         email,
@@ -401,6 +516,23 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
 }
 fn save(db: &mut Accounts, id: Option<u64>, opts: &Options) -> Result<()> {
     let old = id.map(|n| db.get(n).cloned()).transpose()?;
+    if let Some(o) = old
+        .as_ref()
+        .filter(|o| o.pending() && opts.len() == 1 && opts.contains_key("--note"))
+    {
+        let note = &opts["--note"];
+        db.change(|db| {
+            let item = db.profiles.iter_mut().find(|p| p.id == o.id).unwrap();
+            item.note = if note == "-" {
+                String::new()
+            } else {
+                note.to_owned()
+            };
+            item.validate()
+        })?;
+        println!("{} {}", t("saved"), o.id);
+        return Ok(());
+    }
     let (p, grant) = build(opts, id.unwrap_or(db.next_id), old.as_ref())?;
     if p.protocol == "http" {
         consent(t("http_warning"), false)?;
@@ -423,7 +555,9 @@ fn save(db: &mut Accounts, id: Option<u64>, opts: &Options) -> Result<()> {
     }
     db.change(|db| {
         if let Some(entry) = db.profiles.iter_mut().find(|x| x.id == p.id) {
+            let discovery = entry.discovery.take();
             *entry = p.clone();
+            entry.discovery = discovery;
         } else {
             db.profiles.push(p.clone());
             db.next_id = db
@@ -583,6 +717,19 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
         help(first(&args));
         return Ok(());
     }
+    if args.len() == 1 && matches!(first(&args), "get" | "-g" | "--global") {
+        let mut db = Accounts::load()?;
+        crate::projects::import(&mut db)?;
+        if !db.profiles.is_empty() {
+            let mut rows = account_rows(&db);
+            rows[0].insert(0, t("number").into());
+            for (row, p) in rows[1..].iter_mut().zip(&db.profiles) {
+                row.insert(0, p.id.to_string());
+            }
+            table(rows);
+        }
+        return Ok(());
+    }
     let global = matches!(first(&args), "-g" | "--global");
     if global {
         args.remove(0);
@@ -600,9 +747,9 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
     let (rest, opts) = parse(action, args)?;
     let skip = opts.contains_key("-y") || opts.contains_key("--yes");
     let allowed = match action {
-        "current" | "reset" | "add" | "list" | "" => 0..=0,
+        "current" | "reset" | "add" | "" => 0..=0,
         "update" | "use" | "repo-list" => 1..=1,
-        "del" => 0..=1,
+        "del" | "list" => 0..=1,
         "clone" | "repo-clone" => 2..=3,
         _ => return Err(bad()),
     };
@@ -619,7 +766,11 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
     if action == "list"
         || (action.is_empty() && (db.profiles.is_empty() || !io::stdin().is_terminal()))
     {
-        list(&db);
+        if let Some(id) = rest.first() {
+            details(db.get(number(id)?)?);
+        } else if let Some(id) = accounts(&db)? {
+            details(db.get(id)?);
+        }
         return Ok(());
     }
     if action == "add" {
@@ -637,6 +788,7 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
         return save(&mut db, Some(id), &opts);
     }
     let p = db.get(id)?;
+    ensure!(!p.pending(), "{}", tr!("finish_import", p.id));
     match action {
         "repo-list" => {
             let mut org = opts.get("--org").unwrap_or(&p.org).to_owned();
@@ -653,11 +805,10 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
                         .map_err(|_| anyhow!("{}", t("port_option")))
                 })
                 .transpose()?;
-            repos(
+            return repos(
                 p,
                 catalog::refresh(p, &org, port, opts.contains_key("--ask-token"))?,
             );
-            return Ok(());
         }
         "clone" | "repo-clone" => {
             let url = if action == "repo-clone" {

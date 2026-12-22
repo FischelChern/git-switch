@@ -2,6 +2,7 @@ use crate::i18n::t;
 use anyhow::{anyhow, ensure, Result};
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeSet,
     env,
     fs::{self, OpenOptions},
     io::ErrorKind,
@@ -109,6 +110,15 @@ pub fn locked(path: &Path, edit: impl FnOnce(&Path) -> Result<()>) -> Result<()>
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Discovery {
+    #[serde(default)]
+    pub projects: BTreeSet<PathBuf>,
+    pub helper: String,
+    pub global: bool,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Profile {
     pub id: u64,
     pub name: String,
@@ -126,6 +136,8 @@ pub struct Profile {
     pub provider: String,
     #[serde(default)]
     pub org: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discovery: Option<Discovery>,
 }
 fn git_user() -> String {
     "git".into()
@@ -169,6 +181,15 @@ impl Profile {
         );
         Ok(())
     }
+    pub fn pending(&self) -> bool {
+        self.discovery.is_some()
+            && self.mode == "existing"
+            && (self.name.is_empty()
+                || self.email.is_empty()
+                || self.account.is_empty()
+                || self.host.is_empty()
+                || self.protocol == "ssh")
+    }
     pub fn validate_connection(&self) -> Result<()> {
         ensure!(self.id > 0, "{}", t("bad_id"));
         for field in [
@@ -196,7 +217,24 @@ impl Profile {
             "{}",
             t("bad_provider")
         );
-        let (protocol, host) = crate::remote::endpoint(&self.url(), &self.mode)?;
+        if let Some(source) = &self.discovery {
+            ensure!(
+                !source.helper.contains(char::is_control)
+                    && source.projects.iter().all(|path| path.is_absolute()
+                        && !path.to_string_lossy().contains(char::is_control)),
+                "{}",
+                t("bad_field")
+            );
+        }
+        if self.pending() && self.host.is_empty() {
+            return Ok(());
+        }
+        let mode = if self.pending() && self.protocol == "ssh" {
+            "ssh"
+        } else {
+            &self.mode
+        };
+        let (protocol, host) = crate::remote::endpoint(&self.url(), mode)?;
         ensure!(
             host == self.host && protocol == self.protocol,
             "{}",
@@ -220,6 +258,9 @@ impl Profile {
     }
     pub fn validate(&self) -> Result<()> {
         self.validate_connection()?;
+        if self.pending() {
+            return Ok(());
+        }
         ensure!(
             !self.name.trim().is_empty() && !self.name.contains(['<', '>']),
             "{}",

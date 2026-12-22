@@ -403,3 +403,177 @@ fi"#,
     let json = fs::read_to_string(s.dir().join("git-switch/accounts.json")).unwrap();
     assert!(json.contains("me@example.org") && !json.contains("simulated"));
 }
+
+#[test]
+fn get_is_read_only_redacts_helpers_and_separates_global_projects() {
+    let s = Sandbox::new();
+    s.add("alice");
+    s.add("bob");
+    s.git(&[
+        "config",
+        "--global",
+        "credential.helper",
+        "!do-not-run secret-example",
+    ]);
+    s.cli(&["-g", "1"]);
+    let workspace = s.dir().join("WorkSpace");
+    for name in [
+        "inherited",
+        "manual",
+        "nested/example",
+        "git",
+        "git-switch",
+        "other-copy",
+    ] {
+        let dir = workspace.join(name);
+        fs::create_dir_all(&dir).unwrap();
+        s.git(&["init", "-q", dir.to_str().unwrap()]);
+    }
+    s.git(&[
+        "-C",
+        "WorkSpace/other-copy",
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/FischelChern/git-switch.git",
+    ]);
+    s.git(&[
+        "-C",
+        "WorkSpace/manual",
+        "config",
+        "user.name",
+        "manual identity",
+    ]);
+    s.git(&[
+        "-C",
+        "WorkSpace/nested/example",
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/org/test.git",
+    ]);
+    let cmd = |args: &[&str]| {
+        let out = s
+            .command(GITS)
+            .current_dir(workspace.join("nested/example"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    cmd(&["2"]);
+    let before = fs::read(s.dir().join(".gitconfig")).unwrap();
+    let report = s.cli(&["get"]);
+    assert_eq!(s.cli(&["-g"]), report);
+    assert_eq!(before, fs::read(s.dir().join(".gitconfig")).unwrap());
+    assert!(report.contains("manual identity") && report.contains("GitHub"));
+    assert!(!report.contains("secret-example") && !report.contains("do-not-run"));
+    assert!(!report.contains("other-copy") && !report.contains("git-switch"));
+    let local = s.cli(&["-l", "2"]);
+    assert!(
+        local.contains("example") && local.contains("当前仓库") && !local.contains("inherited")
+    );
+    let all = s.cli(&["list", "1"]);
+    assert!(
+        all.contains("inherited")
+            && all.contains("全局默认")
+            && !all.contains("nested")
+            && !all.contains("manual")
+    );
+    cmd(&["reset"]);
+    assert!(s.cli(&["-l", "1"]).contains("nested"));
+    assert!(!s.cli(&["-l", "2"]).contains("nested"));
+}
+
+#[test]
+fn outside_workspace_remembers_local_binding_and_discards_stale_locations() {
+    let s = Sandbox::new();
+    s.add("foo");
+    s.add("bar");
+    s.git(&["init", "-q", "project with spaces"]);
+    let dir = s.dir().join("project with spaces");
+    let apply = |id: &str| {
+        let out = s
+            .command(GITS)
+            .current_dir(&dir)
+            .args([id, "-y"])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+    };
+    apply("1");
+    assert!(s.cli(&["-l", "1"]).contains("project with spaces"));
+    apply("2");
+    assert!(!s.cli(&["-l", "1"]).contains("project with spaces"));
+    assert!(s.cli(&["-l", "2"]).contains("project with spaces"));
+    fs::rename(dir, s.dir().join("moved")).unwrap();
+    assert!(!s.cli(&["-l", "2"]).contains("project with spaces"));
+}
+
+#[test]
+fn auto_import_uses_host_helpers_deduplicates_and_keeps_notes() {
+    let s = Sandbox::new();
+    s.git(&["config", "--global", "user.name", "Global"]);
+    s.git(&["config", "--global", "user.email", "global@example.org"]);
+    s.git(&["config", "--global", "credential.helper", "osxkeychain"]);
+    s.git(&[
+        "config",
+        "--global",
+        "credential.https://github.com.helper",
+        "!gh auth git-credential",
+    ]);
+    s.git(&[
+        "config",
+        "--global",
+        "credential.https://github.com.username",
+        "octo",
+    ]);
+    for (dir, domain) in [
+        ("Projects/a", "github.com"),
+        ("Projects/b", "github.com"),
+        ("WorkSpace/c", "gitee.com"),
+    ] {
+        fs::create_dir_all(s.dir().join(dir)).unwrap();
+        s.git(&["init", "-q", dir]);
+        s.git(&[
+            "-C",
+            dir,
+            "remote",
+            "add",
+            "origin",
+            &format!("https://{domain}/org/demo.git"),
+        ]);
+        s.git(&["-C", dir, "config", "user.name", "Alice"]);
+        s.git(&["-C", dir, "config", "user.email", "alice@example.org"]);
+    }
+    let summary = s.cli(&["-g"]);
+    assert!(summary
+        .lines()
+        .any(|line| line.contains("Gitee") && line.contains("osxkeychain")));
+    assert!(summary
+        .lines()
+        .any(|line| line.contains("GitHub") && line.contains("GitHub CLI")));
+    let list = s.cli(&["list"]);
+    assert_eq!(list.lines().count(), 4);
+    assert!(list.contains("octo") && list.contains("待确认"));
+    let id = |key: &str| {
+        list.lines()
+            .find(|line| line.contains(key))
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+    };
+    assert!(s.cli(&["-l", id("GitHub")]).contains("(2)"));
+    assert!(s.fail(&["-g", id("Gitee")]).contains("gits -u"));
+    s.cli(&["-u", id("GitHub"), "--note", "manual note"]);
+    s.cli(&["get"]);
+    let updated = s.cli(&["-l"]);
+    assert!(updated.contains("manual note"));
+    assert_eq!(updated.lines().count(), 4);
+    assert!(!updated.contains("alice@example.org"));
+}
