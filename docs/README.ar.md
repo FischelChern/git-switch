@@ -39,6 +39,8 @@ gits -v
 
 أبقِ البادئة `@fischelchern/` في اسم الحزمة. استخدم `git-switch` أو `gits` بعد التثبيت. لتحديث الملف التنفيذي وحده شغّل `gits -s update`. إذا منع npm تشغيل البرامج النصية فاسمح بتشغيل `postinstall` لهذه الحزمة ثم نفّذ `npm rebuild -g @fischelchern/git-switch`.
 
+تُحمّل جلسات تسجيل الدخول والجلسات التفاعلية في Bash مجلد أوامر npm. تبقى الأولوية لأي نسخة أقدم تظهر قبله في PATH. تحقّق من المسارات باستخدام `type -a gits git-switch` في Bash أو Zsh أو `Get-Command gits, git-switch -All` في PowerShell.
+
 > [!TIP]
 > إذا انتهت مهلة التنزيل من GitHub وكنت قد ضبطت `HTTPS_PROXY`، استخدم [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) عند التثبيت على Node.js 22.21.x أو 24 فما بعده. في npm 11.21 أضف [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) للسماح بتشغيل برنامج تثبيت هذه الحزمة مرة واحدة فقط.
 

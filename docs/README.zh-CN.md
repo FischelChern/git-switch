@@ -39,6 +39,8 @@ gits -v
 
 包名中需保留 `@fischelchern/`。安装后可用 `git-switch` 或 `gits`。只更新原生程序可运行 `gits -s update`。若 npm 阻止安装脚本，请允许本包的 `postinstall`，再执行 `npm rebuild -g @fischelchern/git-switch`。
 
+Bash 的登录终端和交互终端都会加载 npm 命令目录。若 PATH 中排在前面的目录有旧版，终端仍会优先使用旧版。版本不符时，在 Bash 或 Zsh 运行 `type -a gits git-switch`，在 PowerShell 运行 `Get-Command gits, git-switch -All`，查看命令的实际路径。
+
 > [!TIP]
 > 如果下载 GitHub 文件超时，且已设置 `HTTPS_PROXY`，可在 Node.js 22.21.x 或 24 及以上版本给安装命令设置 [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration)。npm 11.21 若提示安装脚本未授权，可给安装命令加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，仅本次允许该包执行脚本。
 

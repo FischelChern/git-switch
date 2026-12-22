@@ -39,6 +39,8 @@ gits -v
 
 套件名稱須保留 `@fischelchern/`。安裝後可用 `git-switch` 或 `gits`。若只要更新原生程式，執行 `gits -s update`。若 npm 封鎖安裝指令碼，請允許此套件的 `postinstall`，再執行 `npm rebuild -g @fischelchern/git-switch`。
 
+Bash 的登入及互動式終端機都會載入 npm 指令目錄。若 PATH 中較前面的目錄有舊版，終端機仍會優先使用舊版。版本不符時，請在 Bash 或 Zsh 執行 `type -a gits git-switch`，或在 PowerShell 執行 `Get-Command gits, git-switch -All`，查看指令的實際路徑。
+
 > [!TIP]
 > 若下載 GitHub 檔案逾時且已設定 `HTTPS_PROXY`，可在 Node.js 22.21.x 或 24 以上版本為安裝指令設定 [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration)。npm 11.21 可加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，只在這次安裝允許此套件執行指令碼。
 

@@ -39,6 +39,8 @@ gits -v
 
 पैकेज के नाम में `@fischelchern/` रखें। इंस्टॉल करने के बाद `git-switch` या `gits` चलाएँ। केवल बाइनरी अपडेट करने के लिए `gits -s update` चलाएँ। यदि npm स्क्रिप्ट रोकता है, तो इस पैकेज के `postinstall` को अनुमति दें और `npm rebuild -g @fischelchern/git-switch` चलाएँ।
 
+Bash के लॉगिन और इंटरैक्टिव सत्र npm कमांड की डायरेक्टरी लोड करते हैं। PATH में पुराना इंस्टॉलेशन पहले हो तो वही चलेगा। पथ जाँचने के लिए Bash या Zsh में `type -a gits git-switch` और PowerShell में `Get-Command gits, git-switch -All` चलाएँ।
+
 > [!TIP]
 > यदि GitHub डाउनलोड का समय समाप्त हो जाए और `HTTPS_PROXY` पहले से सेट हो, तो Node.js 22.21.x या 24+ में इंस्टॉल करते समय [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) सेट करें। npm 11.21 में इस पैकेज की स्क्रिप्ट को सिर्फ़ एक बार अनुमति देने के लिए [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) जोड़ें।
 

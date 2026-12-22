@@ -39,6 +39,8 @@ gits -v
 
 Gunakan nama lengkap dengan awalan `@fischelchern/`. Kedua perintah `git-switch` dan `gits` tersedia. Untuk memperbarui biner saja, jalankan `gits -s update`. Jika npm memblokir skrip, izinkan `postinstall` paket ini lalu jalankan `npm rebuild -g @fischelchern/git-switch`.
 
+Sesi Bash login dan interaktif memuat direktori perintah npm. Instalasi lama yang muncul lebih awal di PATH tetap diprioritaskan. Periksa jalurnya dengan `type -a gits git-switch` di Bash atau Zsh, atau `Get-Command gits, git-switch -All` di PowerShell.
+
 > [!TIP]
 > Jika unduhan GitHub kehabisan waktu dan `HTTPS_PROXY` sudah diatur, pakai [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) saat memasang dengan Node.js 22.21.x atau 24+. Di npm 11.21, tambahkan [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) untuk mengizinkan skrip paket ini sekali saja.
 

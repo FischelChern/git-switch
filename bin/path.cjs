@@ -19,22 +19,28 @@ function unixPath(dir, env, home) {
   if (!path.isAbsolute(dir) || /[:\n\r]/.test(dir)) throw Error('Invalid npm prefix');
   const shell = path.basename(env.SHELL || 'sh');
   const quoted = "'" + dir.replaceAll("'", "'\\''") + "'";
-  let file = path.join(home, '.profile');
-  let line = 'export PATH="$PATH":' + quoted;
-  if (shell === 'zsh') file = path.join(env.ZDOTDIR || home, '.zshrc');
+  let files = [path.join(home, '.profile')];
+  const legacy = 'export PATH="$PATH":' + quoted;
+  // 登录文件可能再次加载 .bashrc，子终端也会继承 PATH。
+  let line = 'case ":$PATH:" in *:' + quoted + ':*) ;; *) ' + legacy + ' ;; esac';
+  if (shell === 'zsh') files = [path.join(env.ZDOTDIR || home, '.zshrc')];
   if (shell === 'bash') {
     const login = ['.bash_profile', '.bash_login', '.profile'].find(f => fs.existsSync(path.join(home, f)));
-    file = path.join(home, process.platform === 'darwin' && login ? login : '.bashrc');
+    files = [path.join(home, login || '.bash_profile'), path.join(home, '.bashrc')];
   }
   if (shell === 'fish') {
-    file = path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'fish/conf.d/git-switch.fish');
+    files = [path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'fish/conf.d/git-switch.fish')];
     line = 'fish_add_path --append --path ' + quoted;
   }
-  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  if (text.split(/\r?\n/).includes(line)) return;
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  fs.appendFileSync(file, '\n# git-switch (npm)\n' + line + '\n', {mode: 0o600});
-  return file;
+  const changed = [];
+  for (const file of files) {
+    const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/) : [];
+    if (lines.includes(line) || lines.includes(legacy)) continue;
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.appendFileSync(file, '\n# git-switch (npm)\n' + line + '\n', {mode: 0o600});
+    changed.push(file);
+  }
+  if (changed.length) return changed.join(', ');
 }
 
 function configurePath() {

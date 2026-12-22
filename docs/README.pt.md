@@ -39,6 +39,8 @@ gits -v
 
 Mantenha o prefixo `@fischelchern/`. Use `git-switch` ou `gits`. Para atualizar apenas o binário, execute `gits -s update`. Se o npm bloquear os scripts, permita o `postinstall` deste pacote e execute `npm rebuild -g @fischelchern/git-switch`.
 
+As sessões de login e as sessões interativas do Bash carregam o diretório de comandos do npm. Uma instalação antiga que apareça antes no PATH mantém a prioridade. Confira os caminhos com `type -a gits git-switch` no Bash ou Zsh, ou `Get-Command gits, git-switch -All` no PowerShell.
+
 > [!TIP]
 > Se a transferência do GitHub exceder o tempo limite e já tiver definido `HTTPS_PROXY`, use [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) ao instalar com Node.js 22.21.x ou 24+. No npm 11.21, acrescente [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) para permitir o script deste pacote apenas desta vez.
 

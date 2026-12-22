@@ -91,6 +91,36 @@ test('PATH is appended once, with quoted paths and existing contents intact', {s
   const result = spawnSync('/bin/sh', ['-c', '. "$1"; printf %s "$PATH"', 'sh', profile], { env, encoding:'utf8' });
   assert.equal(result.stdout, '/bin:' + dir);
 });
+test('login and interactive Bash find npm commands without duplicate PATH entries', {skip: process.platform === 'win32'}, t => {
+  for (const loginFiles of [[], ['.profile'], ['.bash_login', '.profile'], ['.bash_profile', '.bash_login', '.profile']]) {
+    const home = sandbox(t);
+    const dir = path.join(home, "user's [tools]/bin");
+    const env = { HOME: home, SHELL: '/bin/bash', PATH: '/usr/bin:/bin' };
+    fs.mkdirSync(dir, { recursive: true });
+    for (const exe of ['gits', 'git-switch']) {
+      fs.writeFileSync(path.join(dir, exe), '#!/bin/sh\nexit 0\n', {mode: 0o755});
+    }
+    for (const name of loginFiles) fs.writeFileSync(path.join(home, name), '# original\n');
+    assert.equal(unixPath(dir, {...env, PATH: env.PATH + ':' + dir}, home), undefined);
+    assert.ok(!fs.existsSync(path.join(home, '.bashrc')));
+    unixPath(dir, env, home);
+    assert.equal(unixPath(dir, env, home), undefined);
+    const active = loginFiles[0] || '.bash_profile';
+    const startup = ['.bash_profile', '.bash_login', '.profile'].find(name => fs.existsSync(path.join(home, name)));
+    assert.equal(startup, active);
+    for (const name of loginFiles.slice(1)) {
+      assert.equal(fs.readFileSync(path.join(home, name), 'utf8'), '# original\n');
+    }
+    for (const files of [[active], ['.bashrc'], [active, '.bashrc', active]]) {
+      const result = spawnSync('/bin/bash', ['--noprofile', '--norc', '-c',
+        'for file do . "$HOME/$file" || exit 1; done; command -v gits && command -v git-switch && printf "%s" "$PATH"',
+        'bash', ...files], {env, encoding: 'utf8'});
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, dir + '/gits\n' + dir + '/git-switch\n' + env.PATH + ':' + dir);
+    }
+    if (loginFiles.length) assert.ok(fs.readFileSync(path.join(home, active), 'utf8').startsWith('# original\n'));
+  }
+});
 test('verify release metadata, digest, binary version and replacement', async t => {
   const dir = sandbox(t);
   const suffix = process.platform === 'win32' ? '.exe' : '';
