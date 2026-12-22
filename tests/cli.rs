@@ -140,6 +140,18 @@ fn both_commands_and_help_in_ten_languages() {
     s.fail(&["setting", "language", "bad"]);
 }
 #[test]
+fn arabic_language_menu_keeps_the_number_on_the_left() {
+    let s = Sandbox::new();
+    let list = s.invoke(GITS, &["-s", "language"], "7\n", true);
+    assert!(list.contains("7.   Arabic · العربية"));
+    let arabic = s.cli(&["-h"]);
+    let selected = s.invoke(FULL, &["setting", "language"], "0\n", true);
+    assert!(selected.contains("7. • Arabic · العربية"));
+    assert_eq!(s.cli(&["-h"]), arabic);
+    s.cli(&["-s", "language", "ar"]);
+    assert_eq!(s.cli(&["-h"]), arabic);
+}
+#[test]
 fn menus_preserve_data_on_cancel() {
     let s = Sandbox::new();
     s.add("alice");

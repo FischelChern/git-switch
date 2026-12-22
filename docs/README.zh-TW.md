@@ -4,11 +4,11 @@
 
 依儲存庫切換 Git 帳號，設定全域預設帳號並依編號複製儲存庫。兩個指令共用帳號資料，Git 的 `git switch` 仍用來切換分支。
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
 [**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+[English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
 </div>
 
@@ -35,6 +35,9 @@ gits -v
 | `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
 
 套件名稱須保留 `@fischelchern/`。安裝後可用 `git-switch` 或 `gits`。若只要更新原生程式，執行 `gits -s update`。若 npm 封鎖安裝指令碼，請允許此套件的 `postinstall`，再執行 `npm rebuild -g @fischelchern/git-switch`。
+
+> [!TIP]
+> 若下載 GitHub 檔案逾時且已設定 `HTTPS_PROXY`，可在 Node.js 22.21.x 或 24 以上版本為安裝指令設定 [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration)。npm 11.21 可加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，只在這次安裝允許此套件執行指令碼。
 
 <details>
 <summary>透過 GitHub 原始碼封存檔安裝</summary>
@@ -240,4 +243,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-⚖️ [Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](https://github.com/FischelChern/git-switch/blob/main/LICENSE)

@@ -4,11 +4,11 @@
 
 हर रिपॉज़िटरी के लिए अलग Git खाता चुनें, वैश्विक डिफ़ॉल्ट सेट करें और क्रमांक से क्लोन करें। दोनों कमांड एक ही प्रोफ़ाइल सूची इस्तेमाल करते हैं। `git switch` से पहले की तरह ब्रांच बदलती है।
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
 [**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+[English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
 </div>
 
@@ -35,6 +35,9 @@ gits -v
 | `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
 
 पैकेज के नाम में `@fischelchern/` रखें। इंस्टॉल करने के बाद `git-switch` या `gits` चलाएँ। केवल बाइनरी अपडेट करने के लिए `gits -s update` चलाएँ। यदि npm स्क्रिप्ट रोकता है, तो इस पैकेज के `postinstall` को अनुमति दें और `npm rebuild -g @fischelchern/git-switch` चलाएँ।
+
+> [!TIP]
+> यदि GitHub डाउनलोड का समय समाप्त हो जाए और `HTTPS_PROXY` पहले से सेट हो, तो Node.js 22.21.x या 24+ में इंस्टॉल करते समय [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) सेट करें। npm 11.21 में इस पैकेज की स्क्रिप्ट को सिर्फ़ एक बार अनुमति देने के लिए [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) जोड़ें।
 
 <details>
 <summary>GitHub आर्काइव से इंस्टॉल करें</summary>
@@ -240,4 +243,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-⚖️ [Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](https://github.com/FischelChern/git-switch/blob/main/LICENSE)

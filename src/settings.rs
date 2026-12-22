@@ -26,7 +26,12 @@ fn language(code: Option<&str>) -> Result<bool> {
         let titles = LANGUAGES
             .iter()
             .enumerate()
-            .map(|(i, l)| format!("{} {}", if i == i18n::current() { "•" } else { " " }, l.1))
+            .map(|(i, &(code, name, _))| {
+                let marker = if i == i18n::current() { "•" } else { " " };
+                // 让终端按首个强方向字符从左排版，避免编号和箭头随阿拉伯文右移。
+                let prefix = if code == "ar" { "Arabic · " } else { "" };
+                format!("{marker} {prefix}{name}")
+            })
             .collect::<Vec<_>>();
         let n = menu::choose(&titles, i18n::current())?;
         if n == 0 {

@@ -1,6 +1,6 @@
 {
   "name": "@fischelchern/git-switch",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Per-repository Git accounts, credentials and numbered clones",
   "license": "Apache-2.0",
   "repository": {
@@ -16,5 +16,5 @@
     "postinstall": "node bin/install.cjs",
     "test": "node --test tests/npm.test.cjs"
   },
-  "files": ["bin/*.cjs", "README*.md", "LICENSE"]
+  "files": ["bin/*.cjs", "README.md", "docs/README.*.md", "LICENSE"]
 }

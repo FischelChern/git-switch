@@ -27,7 +27,9 @@ test('release platforms and npm prefixes', () => {
 test('every README links to the supported languages, commands and release assets', () => {
   const repo = pkg.repository.url.replace(/^git\+|\.git$/g, '');
   const languages = fs.readdirSync('locales').filter(f => f.endsWith('.json'));
-  const pages = languages.map(f => f === 'en.json' ? 'README.md' : 'README.' + f.replace(/\.json$/, '.md'));
+  const pages = languages.map(f => f === 'en.json' ? 'README.md' : 'docs/README.' + f.replace(/\.json$/, '.md'));
+  // npm can choose any README.* at the package root as the default page.
+  assert.deepEqual(fs.readdirSync('.').filter(f => /^readme(?:\.|$)/i.test(f)), ['README.md']);
   const workflow = fs.readFileSync('.github/workflows/release.yml', 'utf8');
   const assets = ['SHA256SUMS'];
   for (const os of ['linux', 'darwin', 'win32']) {
@@ -41,7 +43,7 @@ test('every README links to the supported languages, commands and release assets
     const doc = fs.readFileSync(page, 'utf8');
     const locale = JSON.parse(fs.readFileSync(path.join('locales', languages[i]), 'utf8'));
     const expected = [
-      ...pages.map(name => '](' + name + ')'),
+      ...pages.map(name => '](' + repo + '/blob/main/' + name + ')'),
       ...assets.map(name => '](' + repo + '/releases/latest/download/' + name + ')'),
       'npm install -g ' + pkg.name, 'npm install -g ' + pkg.name + '@latest',
       'npm uninstall -g ' + pkg.name, '--registry=https://npm.pkg.github.com',
@@ -52,6 +54,19 @@ test('every README links to the supported languages, commands and release assets
     for (const [, anchor] of doc.matchAll(/\]\(#([\w-]+)\)/g)) {
       assert.ok(doc.includes('<a name="' + anchor + '"></a>'), page + ' missing #' + anchor);
     }
+  }
+});
+test('npm ships one default README and all translations', { skip: !process.env.npm_execpath }, () => {
+  const result = spawnSync(process.execPath, [
+    process.env.npm_execpath, 'pack', '--dry-run', '--ignore-scripts', '--json'
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const [tarball] = JSON.parse(result.stdout);
+  const files = tarball.files.map(file => file.path);
+  assert.deepEqual(files.filter(name => /^readme(?:\.|$)/i.test(name)), ['README.md']);
+  assert.ok(fs.readFileSync('README.md', 'utf8').includes('gits -s language en'));
+  for (const file of fs.readdirSync('docs').filter(name => name.startsWith('README.'))) {
+    assert.ok(files.includes('docs/' + file), file);
   }
 });
 test('PATH is appended once, with quoted paths and existing contents intact', {skip: process.platform === 'win32'}, t => {

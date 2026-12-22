@@ -5,14 +5,21 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Publish the GitHub package for a release with all six binaries
+        description: Release tag (for example v1.1.1)
         required: true
         type: string
+      build_only:
+        description: Build artifacts from the selected ref without publishing
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   build:
-    if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_only) ||
+      (github.event_name == 'release' && !github.event.release.prerelease &&
+      !contains(github.event.release.assets.*.name, 'SHA256SUMS'))
     strategy:
       fail-fast: false
       matrix:
@@ -26,7 +33,7 @@ jobs:
           - os: macos-15-intel
             asset: git-switch-macos-x86_64
             target: x86_64-apple-darwin
-          - os: macos-latest
+          - os: macos-15
             asset: git-switch-macos-aarch64
             target: aarch64-apple-darwin
           - os: windows-latest
@@ -43,7 +50,7 @@ jobs:
       - name: Build and check the tagged binary
         shell: bash
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
           ASSET: ${{ matrix.asset }}
           TARGET: ${{ matrix.target }}
         run: |
@@ -62,6 +69,7 @@ jobs:
           if-no-files-found: error
   attach:
     needs: build
+    if: github.event_name == 'release'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -83,7 +91,9 @@ jobs:
     needs: attach
     if: >-
       !cancelled() && (needs.attach.result == 'success' ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+      (github.event_name == 'release' && !github.event.release.prerelease &&
+      contains(github.event.release.assets.*.name, 'SHA256SUMS')) ||
+      (github.event_name == 'workflow_dispatch' && !inputs.build_only && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     permissions:
       contents: read

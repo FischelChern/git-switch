@@ -1,6 +1,6 @@
 [package]
 name = "git-switch"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "Per-repository Git identity and authentication profiles"
