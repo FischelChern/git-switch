@@ -1,60 +1,129 @@
-# git-switch
+<div align="center">
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+# 🔀 git-switch
 
 اختر حساب Git لكل مستودع، وعيّن حسابًا افتراضيًا عامًا واستنسخ بالرقم. يشترك الأمران في ملفات الحسابات نفسها. يبقى `git switch` لتبديل الفروع.
 
-## التثبيت والتحديث
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
 
-كُتبت الأداة بلغة Rust. ثبّت Git وOpenSSH عند استخدام SSH. باستخدام Node.js 18+ وnpm، يثبّت الأمر التالي `git-switch` و`gits` من أحدث إصدار مستقر في GitHub Releases لأنظمة macOS وLinux وWindows بمعماريتَي x64 وarm64. يُضاف مجلد أوامر npm العام إلى PATH الخاص بالمستخدم عند الحاجة. افتح طرفية جديدة بعد التغيير. استخدم `gits -s update` لتحديث البرنامج أو أعد التثبيت لتحديث مشغّل npm أيضًا.
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+
+</div>
+
+[📥 التثبيت](#install) · [🚀 البدء](#quickstart) · [⌨️ الأوامر](#commands) · [👤 الحسابات](#accounts) · [📚 المستودعات](#repositories) · [🔐 المصادقة](#authentication) · [⚙️ الإعدادات](#settings) · [🛠️ التطوير](#development)
+
+<a name="install"></a>
+
+## 📥 التثبيت والتحديث
+
+**macOS وWindows وLinux · x64 وARM64**
+
+ثبّت Git ثم اختر طريقة واحدة. يتطلب مشغّل npm إصدار Node.js 18 أو أحدث. ينزّل أحدث ملف تنفيذي مستقر من GitHub Releases ويتحقق من SHA-256 ورقم الإصدار. يضيف مجلد أوامر npm العام إلى PATH الخاص بالمستخدم عند الحاجة. افتح نافذة طرفية جديدة بعد تغيير المسار.
+
+### 📦 [npm](https://www.npmjs.com/package/@fischelchern/git-switch)
+
+```sh
+npm install -g @fischelchern/git-switch
+git-switch --version
+gits -v
+```
+
+| تحديث | إزالة |
+| --- | --- |
+| `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
+
+أبقِ البادئة `@fischelchern/` في اسم الحزمة. استخدم `git-switch` أو `gits` بعد التثبيت. لتحديث الملف التنفيذي وحده شغّل `gits -s update`. إذا منع npm تشغيل البرامج النصية فاسمح بتشغيل `postinstall` لهذه الحزمة ثم نفّذ `npm rebuild -g @fischelchern/git-switch`.
+
+<details>
+<summary>التثبيت من أرشيف GitHub</summary>
+
+يثبّت الأرشيف المشغّل من الفرع الرئيسي. يأتي الملف التنفيذي من الإصدار المستقر.
 
 ```sh
 npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
-git-switch --version
 ```
 
-قبل أول إصدار أو للبناء من المصدر، ثبّت النسخة المستقرة من Rust وشغّل الأمر التالي في مجلد المستودع. اختر طريقة واحدة.
+</details>
+
+### 💾 [تنزيل مباشر · Releases](https://github.com/FischelChern/git-switch/releases/latest)
+
+| OS | x64 | ARM64 |
+| --- | --- | --- |
+| macOS | [macOS x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-x86_64) | [macOS ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-aarch64) |
+| Linux | [Linux x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-x86_64) | [Linux ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-aarch64) |
+| Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
+
+طابق الملف مع [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS). سمّه `git-switch` أو `git-switch.exe` على Windows. امنحه صلاحية التنفيذ على macOS وLinux وضعه في مجلد ضمن PATH. انسخ الملف باسم `gits` أو `gits.exe` للأمر المختصر. للتحديث أو الإزالة استبدل الملفين أو احذفهما يدويًا.
+
+### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
+
+إذا كان لديك حق الوصول إلى GitHub Packages، فسجّل الدخول باسم مستخدم GitHub ورمز وصول شخصي كلاسيكي بصلاحية [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry). أدخل الرمز عند طلب كلمة المرور فقط. هذا الدخول منفصل عن حسابات Git.
+
+```sh
+npm login --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
+```
+
+### 🦀 البناء من المصدر
+
+بعد تثبيت Rust المستقر وCargo، نفّذ هذا الأمر في جذر المستودع لتثبيت الأمرين.
 
 ```sh
 cargo install --path . --locked
 ```
 
-## البدء
+<a name="quickstart"></a>
+
+## 🚀 البدء
 
 لغة الواجهة الأولى هي الصينية المبسطة. يُحفظ اختيارك ويسري على جميع صفحات المساعدة. أضف الحساب من أي مجلد ثم اختر رقمه داخل مستودع Git. تستخدم الأمثلة الحساب 1.
-
-`↑↓ أو رقم  Enter تأكيد  ⌫ / Del تعديل  Esc رجوع`
-
-في `gits -l` اختر الحساب بالسهمين ↑↓ أو اكتب رقمه. اضغط `Enter` لعرض التفاصيل، و`U` للتعديل، و`Esc` للرجوع. يظل الحساب محددًا بعد التعديل. عند إضافة حساب أو تعديله، يعيدك `Esc` إلى الخطوة السابقة وينهي `Ctrl+C` العملية بالكامل. إذا رجعت إلى حقل كلمة المرور أو الرمز، أدخل القيمة من جديد.
-
-يعمل `U` و`D` في قائمة الحسابات فقط. اضغط `D` لمراجعة ما سيُحذف. اكتب `y` ثم اضغط Enter للحذف. للاحتفاظ بالحساب اضغط Enter دون كتابة شيء، أو `N` أو `Esc`.
-
-بعد الحذف تُرقّم الحسابات من جديد بدءًا من 1. تستخدم جميع الأوامر الأرقام الحالية في `gits -l`، وتبقى ارتباطات المستودعات كما هي. قد يشير رقم ثابت في برنامج نصي إلى حساب آخر.
-
-اختر المنصة ونوع الاستضافة إن توفر. الخادم الخاص وحده يحتاج إلى عنوان. بعد التفويض في المتصفح أكّد اسم صاحب التغيير وبريده أو أدخل البريد إن لم يتوفر. اضغط Esc للإلغاء. تنتهي المهلة بعد خمس دقائق.
 
 ```sh
 gits -s language ar
 gits -h
 gits -a
 gits -l
+```
+
+### مثال لقائمة الحسابات
+
+```text
+الرقم  منصة Git  الاسم       الحساب     ملاحظة
+1      GitHub    Alex Chen  alex-dev   شخصي
+2      GitLab    Alex Chen  alex-work  عمل
+```
+
+`↑↓ أو رقم  Enter التفاصيل  U تعديل  D حذف  Esc رجوع`
+
+### داخل مستودع موجود
+
+استخدم الرقم الحالي. يطبّق المثال الحساب 1 على المستودع الحالي ويعرض الهوية المستخدمة.
+
+```sh
 gits 1
 gits current
 ```
 
-## الأوامر
+اختر الوجهة البعيدة عبر `--remote upstream`. يضبط `gits -g 1` الحساب العام دون تغيير العناوين. يستعيد `gits reset` الإعدادات المحلية ويستعيد `gits -g reset` الإعدادات العامة.
+
+<a name="commands"></a>
+
+## ⌨️ الأوامر
 
 | الأوامر | اختصار / نطاق | الإجراء |
 | --- | --- | --- |
+| `gits` | `git-switch` | اختيار حساب من الطرفية |
 | `gits add` | `gits -a` | إضافة بيانات الدخول |
 | `gits list` | `gits -l` | عرض الحسابات |
 | `gits list 1` | `gits -l 1` | تفاصيل حساب Git |
-| `gits get` | `gits -g` | حسابات Git وإعداداتها على هذا الجهاز |
+| `gits get` | `gits -g` | استيراد هويات Git التي عُثر عليها على هذا الجهاز |
 | `gits update 2` | `gits -u 2` | تعديل الحساب أو بيانات الدخول |
-| `gits del 2` | `gits -d 2` | حذف الحساب وبيانات الدخول المُدارة |
+| `gits del` / `gits del 2` | `gits -d` / `gits -d 2` | حذف الحساب وبيانات الدخول المُدارة |
 | `gits 1` | `git-switch 1` | تبديل حساب المستودع الحالي |
 | `gits --global 1` | `gits -g 1` | الإعداد العام الافتراضي |
-| `gits 1 repo list` | `gits 1 -r / gits 1 -r -l` | عرض المستودعات المملوكة والمشتركة |
+| `gits 1 repo list` | `gits 1 -r` / `gits 1 -r -l` | عرض المستودعات المملوكة والمشتركة |
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | استنساخ حسب الرقم في آخر قائمة |
 | `gits 1 clone URL` | `gits 1 -c URL` | استنساخ وربط الحساب |
 | `gits 1 -r --ask-token` | — | طلب رمز API لهذه القائمة فقط دون حفظه |
@@ -65,47 +134,102 @@ gits current
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
 
+<a name="accounts"></a>
+
+## 👤 الحسابات
+
+### `gits -l`
+
+في `gits -l` اختر الحساب بالسهمين ↑↓ أو اكتب رقمه. اضغط `Enter` لعرض التفاصيل، و`U` للتعديل، و`Esc` للرجوع. يظل الحساب محددًا بعد التعديل. عند إضافة حساب أو تعديله، يعيدك `Esc` إلى الخطوة السابقة وينهي `Ctrl+C` العملية بالكامل. إذا رجعت إلى حقل كلمة المرور أو الرمز، أدخل القيمة من جديد.
+
+يعمل `U` و`D` في قائمة الحسابات فقط. اضغط `D` لمراجعة ما سيُحذف. اكتب `y` ثم اضغط Enter للحذف. للاحتفاظ بالحساب اضغط Enter دون كتابة شيء، أو `N` أو `Esc`.
+
+> [!IMPORTANT]
+> بعد الحذف تُرقّم الحسابات من جديد بدءًا من 1. تستخدم جميع الأوامر الأرقام الحالية في `gits -l`، وتبقى ارتباطات المستودعات كما هي. قد يشير رقم ثابت في برنامج نصي إلى حساب آخر.
+
+لا يغيّر تعديل الحساب أو حذفه إعدادات المستودعات القائمة. أعد تطبيق الحساب بعد التعديل. يظهر رقم الحساب المحذوف في `gits current` على هيئة `—`.
+
+### `gits get` · `gits -g`
+
 يفحص `gits get` أو `gits -g` المشاريع المتاحة في المجلد الشخصي والمجلدات الإضافية. تُستورد الهويات إلى `gits list` دون تكرار مع حفظ الملاحظات، وتُستثنى المجلدات المخفية والذاكرة المؤقتة والتبعيات. لا تُستورد كلمات المرور أو الرموز أو المفاتيح. أكمل الحسابات عبر `gits -u ID`. يحدّد `gits -g 3` الحساب العام.
 
 اختر حسابًا من `gits -l` أو استخدم `gits -l 1` لعرض التفاصيل. تظهر أسماء المستودعات ومساراتها ومصدر الحساب المحلي أو العام. يشمل البحث للقراءة فقط `~/WorkSpace` والمستودع الحالي والمشاريع المختارة سابقًا. أضف مجلدات عبر `GIT_SWITCH_SCAN_ROOTS`.
+
+<a name="repositories"></a>
+
+## 📚 المستودعات
 
 تخص الأرقام آخر قائمة حُمّلت بنجاح لهذا الحساب وقد تتغير عند تحديثها. تشمل القائمة مستودعاتك والمستودعات المشتركة ومستودعات المؤسسات، بما فيها الخاصة التي تستطيع الوصول إليها. يتطلب عرض القائمة لحساب SSH رمز API منفصلًا. لا يُحفظ الرمز المؤقت.
 
 ```sh
 gits 1 -r
+```
+
+| الرقم | الملكية | الرؤية | المستودع |
+| --- | --- | --- | --- |
+| 1 | شخصي | عام | dotfiles |
+| 2 | منظمة/فريق | خاص | studio/api |
+| 3 | متعاون | خاص | mobile |
+| 4 | شخصي | خاص | notes |
+
+اضغط Enter لعرض التفاصيل وأكّد قبل الاستنساخ. تظهر علاقتك بالمستودع ومستوى إتاحته في عمودين. لخدمات Git الأخرى استخدم العنوان مباشرة، إذ لا يتوفر عرض القائمة.
+
+### أمثلة
+
+**`alex-dev` → `studio/api`**
+
+```sh
 gits 1 -r -c 2
+```
+
+**HTTPS**
+
+```sh
 gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 ```
 
-## المصادقة والنطاق
+**SSH**
+
+```sh
+gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
+```
+
+<a name="authentication"></a>
+
+## 🔐 المصادقة والنطاق
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
 `1` كلمة مرور الحساب / رمز · `2` الدخول بالمتصفح · `3` مفتاح SSH خاص · `4` بيانات Git الحالية
 
-يستخدم تسجيل الدخول بالمتصفح [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) ‏(GCM) على GitHub وGitLab وBitbucket وAzure DevOps. قد يتطلب الخادم الخاص إعداد OAuth. تحتاج كلمات المرور والرموز إلى GCM ومخزن بيانات النظام، مع Secret Service على Linux. يستخدم SSH مسار المفتاح الخاص الموجود. تستخدم بيانات الدخول الحالية مساعد Git المضبوط مسبقًا.
+اختر المنصة ونوع الاستضافة إن توفر. الخادم الخاص وحده يحتاج إلى عنوان. بعد التفويض في المتصفح أكّد اسم صاحب التغيير وبريده أو أدخل البريد إن لم يتوفر. اضغط Esc للإلغاء. تنتهي المهلة بعد خمس دقائق.
+
+يستخدم تسجيل الدخول بالمتصفح [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) ‏(GCM) على GitHub وGitLab وBitbucket وAzure DevOps. قد يتطلب الخادم الخاص إعداد OAuth. تحتاج كلمات المرور والرموز إلى GCM ومخزن بيانات النظام، مع Secret Service على Linux. يستخدم OpenSSH مسار المفتاح الخاص الموجود. تستخدم بيانات الدخول الحالية مساعد Git المضبوط مسبقًا.
 
 للخادم الخاص أدخل العنوان أولًا مثل `https://git.example.org:8443/git`. لمنفذ SSH مخصص استخدم `ssh://git.example.org:2222`. تتطلب الخدمات الأخرى خادمًا متوافقًا وإعداد [OAuth العام في GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) للدخول عبر المتصفح.
 
 تتقدم الإعدادات المحلية على العامة وتشترك أشجار العمل في إعدادات المستودع. راجع الرابط قبل التأكيد. يرسل HTTP بيانات الدخول بلا تشفير. استخدم HTTPS. بعد تعديل حساب أعد اختياره في المستودعات المعنية.
 
-## الإعدادات وإزالة البرنامج
+> [!TIP]
+> استخدم `--org` لمؤسسة Azure DevOps و`--api-port` لمنفذ واجهة الويب لحساب SSH و`gits -u 1 --login` لإعادة المصادقة. لا تضع كلمات المرور أو الرموز في الأوامر والعناوين.
+
+<a name="settings"></a>
+
+## ⚙️ الإعدادات وإزالة البرنامج
 
 `gits -s` · ↑↓ أو رقم  Enter تأكيد  ⌫ / Del تعديل  Esc رجوع
 
-```sh
-gits -s
-gits -s update
-gits -s uninstall
-```
+| # | الإعدادات | الأوامر |
+| --- | --- | --- |
+| 1 | اللغة | `gits -s language` · `gits -s language ar` |
+| 2 | التحقق من التحديثات | `gits -s update` |
+| 3 | إلغاء التثبيت | `gits -s uninstall` |
 
-تبحث القائمة عن إصدار مستقر في [GitHub Releases](https://github.com/FischelChern/git-switch/releases) وتتحقق من SHA-256 واسم الحزمة وإصدارها. إن لم يتوفر إصدار، حدّث من المصدر. يمكنك عند الإزالة حفظ الحسابات أو حذف الملفات المحلية وبيانات الدخول المُدارة. تبقى مفاتيح SSH وبيانات الدخول الخارجية وإعدادات Git. شغّل `gits reset` في كل مستودع مرتبط. إن عيّنت حسابًا عامًا فشغّل `gits -g reset` مرة واحدة أيضًا. لإزالة تثبيت npm وحده شغّل
+استخدم `gits -s` لاختيار اللغة أو التحديث أو الإزالة. يتحقق البرنامج المثبت بواسطة npm أو Cargo من الملفات التنفيذية في [GitHub Releases](https://github.com/FischelChern/git-switch/releases) قبل التحديث. يمكنك إبقاء الحسابات أو إزالة الملفات الشخصية وبيانات الاعتماد المُدارة والقوائم والتفضيلات. تبقى بيانات الاعتماد الخارجية ومفاتيح SSH وإعدادات Git. استعد الإعدادات السابقة أولًا لفك أي ارتباط لا تريده.
 
-```sh
-npm uninstall -g @fischelchern/git-switch
-```
+<a name="development"></a>
 
-## التطوير
+## 🛠️ التطوير
 
 ```sh
 cargo fmt --check
@@ -116,4 +240,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-[Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](LICENSE)

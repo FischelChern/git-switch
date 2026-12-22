@@ -1,60 +1,129 @@
-# git-switch
+<div align="center">
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+# 🔀 git-switch
 
 প্রতি রিপোজিটরির জন্য Git অ্যাকাউন্ট বাছুন, গ্লোবাল ডিফল্ট ঠিক করুন এবং নম্বর দিয়ে ক্লোন করুন। দুটি কমান্ড একই প্রোফাইল ব্যবহার করে। `git switch` আগের মতো ব্রাঞ্চ বদলায়।
 
-## ইনস্টল ও আপডেট
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
 
-CLI-টি Rust দিয়ে তৈরি। Git এবং SSH ব্যবহারের জন্য OpenSSH ইনস্টল করুন। Node.js 18+ ও npm দিয়ে নিচের কমান্ডটি GitHub Releases থেকে macOS, Linux বা Windows-এর (x64 ও arm64) সর্বশেষ স্থিতিশীল সংস্করণ নিয়ে `git-switch` ও `gits` ইনস্টল করে। প্রয়োজনে npm-এর গ্লোবাল ডিরেক্টরি ব্যবহারকারীর PATH-এ যোগ হয়। পরিবর্তনের পর নতুন টার্মিনাল খুলুন। বাইনারি আপডেট করতে `gits -s update` চালান। npm লঞ্চারও আপডেট করতে আবার ইনস্টল করুন।
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+
+</div>
+
+[📥 ইনস্টল](#install) · [🚀 শুরু করুন](#quickstart) · [⌨️ কমান্ড](#commands) · [👤 অ্যাকাউন্ট](#accounts) · [📚 রিপোজিটরি](#repositories) · [🔐 প্রমাণীকরণ](#authentication) · [⚙️ সেটিংস](#settings) · [🛠️ ডেভেলপমেন্ট](#development)
+
+<a name="install"></a>
+
+## 📥 ইনস্টল ও আপডেট
+
+**macOS, Windows ও Linux · x64 ও ARM64**
+
+প্রথমে Git ইনস্টল করে একটি পদ্ধতি বেছে নিন। npm লঞ্চারের জন্য Node.js 18 বা নতুন সংস্করণ লাগবে। এটি GitHub Releases থেকে সর্বশেষ স্থিতিশীল বাইনারি নামিয়ে SHA-256 ও সংস্করণ যাচাই করে। প্রয়োজনে ব্যবহারকারীর PATH-এ npm-এর গ্লোবাল কমান্ড ডিরেক্টরি যোগ করে। সেক্ষেত্রে নতুন টার্মিনাল খুলুন।
+
+### 📦 [npm](https://www.npmjs.com/package/@fischelchern/git-switch)
+
+```sh
+npm install -g @fischelchern/git-switch
+git-switch --version
+gits -v
+```
+
+| আপডেট | আনইনস্টল |
+| --- | --- |
+| `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
+
+প্যাকেজের নামের শুরুতে `@fischelchern/` রাখুন। এরপর `git-switch` বা `gits` ব্যবহার করুন। শুধু বাইনারি আপডেট করতে `gits -s update` চালান। npm স্ক্রিপ্ট আটকে দিলে এই প্যাকেজের `postinstall` চালানোর অনুমতি দিয়ে `npm rebuild -g @fischelchern/git-switch` চালান।
+
+<details>
+<summary>GitHub আর্কাইভ থেকে ইনস্টল</summary>
+
+আর্কাইভটি মূল ব্রাঞ্চের লঞ্চার ইনস্টল করে। বাইনারি স্থিতিশীল রিলিজ থেকে আসে।
 
 ```sh
 npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
-git-switch --version
 ```
 
-প্রথম রিলিজের আগে বা সোর্স থেকে তৈরি করতে স্থিতিশীল Rust ইনস্টল করে রিপোজিটরিতে নিচের কমান্ডটি চালান। একটি পদ্ধতি বেছে নিন।
+</details>
+
+### 💾 [সরাসরি ডাউনলোড · Releases](https://github.com/FischelChern/git-switch/releases/latest)
+
+| OS | x64 | ARM64 |
+| --- | --- | --- |
+| macOS | [macOS x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-x86_64) | [macOS ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-aarch64) |
+| Linux | [Linux x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-x86_64) | [Linux ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-aarch64) |
+| Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
+
+[`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS) দিয়ে ফাইল যাচাই করুন। নাম দিন `git-switch`, Windows-এ `git-switch.exe`। macOS ও Linux-এ চালানোর অনুমতি দিয়ে ফাইলটি PATH-এর কোনো ডিরেক্টরিতে রাখুন। ছোট কমান্ডের জন্য `gits` বা `gits.exe` নামে একটি কপি রাখুন। আপডেট বা আনইনস্টল করতে নিজেই ফাইল দুটি বদলান বা মুছুন।
+
+### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
+
+GitHub Packages ব্যবহারের অনুমতি থাকলে GitHub ব্যবহারকারীর নাম এবং [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) অনুমতিসহ ক্লাসিক ব্যক্তিগত অ্যাক্সেস টোকেন দিয়ে লগইন করুন। শুধু পাসওয়ার্ড চাওয়ার সময় টোকেন দিন। এই লগইন Git অ্যাকাউন্ট থেকে আলাদা।
+
+```sh
+npm login --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
+```
+
+### 🦀 সোর্স থেকে বিল্ড
+
+স্থিতিশীল Rust ও Cargo দিয়ে রিপোজিটরির মূল ডিরেক্টরিতে এই কমান্ড চালালে দুটো কমান্ডই ইনস্টল হবে।
 
 ```sh
 cargo install --path . --locked
 ```
 
-## শুরু করুন
+<a name="quickstart"></a>
+
+## 🚀 শুরু করুন
 
 প্রথমে ইন্টারফেস সরলীকৃত চীনা ভাষায় থাকে। পছন্দের ভাষা সংরক্ষিত হবে এবং সব সহায়তা পাতায় দেখা যাবে। যেকোনো ফোল্ডারে অ্যাকাউন্ট যোগ করে Git রিপোজিটরিতে তার নম্বর বাছুন। উদাহরণে ১ নম্বর অ্যাকাউন্ট ব্যবহৃত হয়েছে।
-
-`↑↓ বা সংখ্যা  Enter নিশ্চিত  ⌫ / Del সম্পাদনা  Esc ফিরে যান`
-
-`gits -l` তালিকায় ↑↓ দিয়ে বা নম্বর লিখে অ্যাকাউন্ট বাছুন। বিস্তারিত দেখতে `Enter`, সম্পাদনা করতে `U` এবং ফিরে যেতে `Esc` চাপুন। সম্পাদনার পরও একই অ্যাকাউন্ট নির্বাচিত থাকে। অ্যাকাউন্ট যোগ বা সম্পাদনার সময় `Esc` আগের ধাপে ফেরায়, `Ctrl+C` পুরো প্রক্রিয়া বন্ধ করে। পাসওয়ার্ড বা টোকেনের ঘরে ফিরলে আবার লিখুন।
-
-`U` ও `D` কেবল অ্যাকাউন্ট তালিকায় কাজ করে। কী কী মুছে যাবে তা দেখতে `D` চাপুন। মুছতে `y` লিখে Enter চাপুন। অ্যাকাউন্ট রাখতে কিছু না লিখে Enter, `N` বা `Esc` চাপুন।
-
-কোনো অ্যাকাউন্ট মুছলে বাকিগুলোর নম্বর ১ থেকে আবার সাজানো হয়। সব কমান্ড `gits -l`-এর বর্তমান নম্বর ব্যবহার করে। বিদ্যমান রিপোজিটরির সংযোগ বদলায় না। স্ক্রিপ্টে লেখা নির্দিষ্ট নম্বরটি এখন অন্য অ্যাকাউন্ট নির্দেশ করতে পারে।
-
-প্ল্যাটফর্মের পর হোস্টিং বিকল্প থাকলে সেটি বাছুন। শুধু নিজস্ব সার্ভারের জন্য ঠিকানা লাগবে। ব্রাউজারে অনুমোদনের পর কমিটের নাম ও ইমেল নিশ্চিত করুন। ইমেল না পেলে নিজে লিখুন। Esc দিয়ে বাতিল করুন। সময়সীমা পাঁচ মিনিট।
 
 ```sh
 gits -s language bn
 gits -h
 gits -a
 gits -l
+```
+
+### অ্যাকাউন্ট তালিকার উদাহরণ
+
+```text
+নং  Git প্ল্যাটফর্ম  নাম         অ্যাকাউন্ট     নোট
+1   GitHub       Alex Chen  alex-dev   ব্যক্তিগত
+2   GitLab       Alex Chen  alex-work  কাজ
+```
+
+`↑↓ বা সংখ্যা  Enter বিবরণ  U সম্পাদনা  D মুছুন  Esc ফিরে যান`
+
+### বিদ্যমান রিপোজিটরিতে
+
+বর্তমান নম্বর ব্যবহার করুন। উদাহরণটি এই রিপোজিটরিতে ১ নম্বর অ্যাকাউন্ট প্রয়োগ করে পরিচয় দেখায়।
+
+```sh
 gits 1
 gits current
 ```
 
-## কমান্ড
+রিমোট বেছে নিতে `--remote upstream` ব্যবহার করুন। `gits -g 1` URL না বদলে গ্লোবাল অ্যাকাউন্ট সেট করে। `gits reset` স্থানীয় সেটিংস আর `gits -g reset` গ্লোবাল সেটিংস ফিরিয়ে আনে।
+
+<a name="commands"></a>
+
+## ⌨️ কমান্ড
 
 | কমান্ড | সংক্ষিপ্ত রূপ / পরিধি | কাজ |
 | --- | --- | --- |
+| `gits` | `git-switch` | টার্মিনাল থেকে অ্যাকাউন্ট বাছুন |
 | `gits add` | `gits -a` | লগইন তথ্য যোগ করুন |
 | `gits list` | `gits -l` | অ্যাকাউন্ট দেখুন |
 | `gits list 1` | `gits -l 1` | Git অ্যাকাউন্টের তথ্য |
-| `gits get` | `gits -g` | এই কম্পিউটারের Git অ্যাকাউন্ট ও সেটিংস |
+| `gits get` | `gits -g` | এই কম্পিউটারে শনাক্ত করা Git পরিচয় আমদানি করুন |
 | `gits update 2` | `gits -u 2` | অ্যাকাউন্ট বা লগইন তথ্য বদলান |
-| `gits del 2` | `gits -d 2` | অ্যাকাউন্ট ও পরিচালিত লগইন তথ্য মুছুন |
+| `gits del` / `gits del 2` | `gits -d` / `gits -d 2` | অ্যাকাউন্ট ও পরিচালিত লগইন তথ্য মুছুন |
 | `gits 1` | `git-switch 1` | এই রিপোজিটরির অ্যাকাউন্ট বদলান |
 | `gits --global 1` | `gits -g 1` | গ্লোবাল ডিফল্ট |
-| `gits 1 repo list` | `gits 1 -r / gits 1 -r -l` | নিজস্ব ও অংশীদারির রিপোজিটরি দেখুন |
+| `gits 1 repo list` | `gits 1 -r` / `gits 1 -r -l` | নিজস্ব ও অংশীদারির রিপোজিটরি দেখুন |
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | শেষ তালিকার নম্বর দিয়ে ক্লোন করুন |
 | `gits 1 clone URL` | `gits 1 -c URL` | ক্লোন করে অ্যাকাউন্ট যুক্ত করুন |
 | `gits 1 -r --ask-token` | — | শুধু এই তালিকার জন্য API টোকেন নিন, সংরক্ষণ করবেন না |
@@ -65,47 +134,102 @@ gits current
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
 
+<a name="accounts"></a>
+
+## 👤 অ্যাকাউন্ট
+
+### `gits -l`
+
+`gits -l` তালিকায় ↑↓ দিয়ে বা নম্বর লিখে অ্যাকাউন্ট বাছুন। বিস্তারিত দেখতে `Enter`, সম্পাদনা করতে `U` এবং ফিরে যেতে `Esc` চাপুন। সম্পাদনার পরও একই অ্যাকাউন্ট নির্বাচিত থাকে। অ্যাকাউন্ট যোগ বা সম্পাদনার সময় `Esc` আগের ধাপে ফেরায়, `Ctrl+C` পুরো প্রক্রিয়া বন্ধ করে। পাসওয়ার্ড বা টোকেনের ঘরে ফিরলে আবার লিখুন।
+
+`U` ও `D` কেবল অ্যাকাউন্ট তালিকায় কাজ করে। কী কী মুছে যাবে তা দেখতে `D` চাপুন। মুছতে `y` লিখে Enter চাপুন। অ্যাকাউন্ট রাখতে কিছু না লিখে Enter, `N` বা `Esc` চাপুন।
+
+> [!IMPORTANT]
+> কোনো অ্যাকাউন্ট মুছলে বাকিগুলোর নম্বর ১ থেকে আবার সাজানো হয়। সব কমান্ড `gits -l`-এর বর্তমান নম্বর ব্যবহার করে। বিদ্যমান রিপোজিটরির সংযোগ বদলায় না। স্ক্রিপ্টে লেখা নির্দিষ্ট নম্বরটি এখন অন্য অ্যাকাউন্ট নির্দেশ করতে পারে।
+
+অ্যাকাউন্ট সম্পাদনা বা মুছে ফেললে রিপোজিটরির সেটিংস বদলায় না। সম্পাদনার পর আবার প্রয়োগ করুন। মুছে ফেলা অ্যাকাউন্টের নম্বর `gits current`-এ `—` দেখায়।
+
+### `gits get` · `gits -g`
+
 `gits get` বা `gits -g` ব্যবহারকারীর হোম ও অতিরিক্ত ফোল্ডারের প্রকল্প খোঁজে। নোট অক্ষত রেখে পরিচয় একবার করে `gits list`-এ যোগ হয়। গোপন ফোল্ডার, ক্যাশ ও নির্ভরতা বাদ যায়। পাসওয়ার্ড, টোকেন বা চাবি আমদানি করা হয় না। `gits -u ID` দিয়ে অসম্পূর্ণ তথ্য পূরণ করুন। `gits -g 3` গ্লোবাল অ্যাকাউন্ট সেট করে।
 
 `gits -l` থেকে অ্যাকাউন্ট বাছুন বা সরাসরি `gits -l 1` চালান। তালিকায় নাম, পাথ এবং স্থানীয় বা গ্লোবাল অ্যাকাউন্টের উৎস দেখায়। অনুসন্ধান কেবল `~/WorkSpace`, বর্তমান রিপোজিটরি ও আগে বাছাই করা প্রকল্প পড়ে। `GIT_SWITCH_SCAN_ROOTS` দিয়ে আরও ফোল্ডার যোগ করুন।
+
+<a name="repositories"></a>
+
+## 📚 রিপোজিটরি
 
 নম্বরগুলি এই অ্যাকাউন্টের শেষ সফল তালিকা অনুযায়ী। তালিকা নতুন করে আনলে এগুলি বদলাতে পারে। ব্যক্তিগত, অংশীদারির ও সংস্থার রিপোজিটরি এবং অনুমতিপ্রাপ্ত গোপন রিপোজিটরিও দেখা যায়। SSH প্রোফাইলে তালিকার জন্য আলাদা API টোকেন লাগে। অস্থায়ী টোকেন সংরক্ষিত হয় না।
 
 ```sh
 gits 1 -r
+```
+
+| নং | সম্পর্ক | দৃশ্যমানতা | রিপোজিটরি |
+| --- | --- | --- | --- |
+| 1 | ব্যক্তিগত | সবার জন্য | dotfiles |
+| 2 | সংস্থা/দল | গোপন | studio/api |
+| 3 | সহযোগী | গোপন | mobile |
+| 4 | ব্যক্তিগত | গোপন | notes |
+
+বিস্তারিত দেখতে Enter চাপুন এবং ক্লোন করার আগে নিশ্চিত করুন। সম্পর্ক ও দৃশ্যমানতা আলাদা কলামে থাকে। অন্যান্য Git সেবায় তালিকার বদলে সরাসরি URL দিয়ে ক্লোন করুন।
+
+### উদাহরণ
+
+**`alex-dev` → `studio/api`**
+
+```sh
 gits 1 -r -c 2
+```
+
+**HTTPS**
+
+```sh
 gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 ```
 
-## প্রমাণীকরণ ও পরিধি
+**SSH**
+
+```sh
+gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
+```
+
+<a name="authentication"></a>
+
+## 🔐 প্রমাণীকরণ ও পরিধি
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
 `1` অ্যাকাউন্টের পাসওয়ার্ড / টোকেন · `2` ব্রাউজারে লগইন · `3` SSH ব্যক্তিগত কী · `4` বিদ্যমান Git লগইন তথ্য
 
-GitHub, GitLab, Bitbucket ও Azure DevOps-এ ব্রাউজারে লগইন করতে [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) ব্যবহৃত হয়। নিজস্ব সার্ভারে OAuth সেট করতে হতে পারে। পাসওয়ার্ড বা টোকেনের জন্য GCM ও সিস্টেমের লগইন তথ্যভাণ্ডার লাগে। Linux-এ Secret Service প্রয়োজন। SSH বিদ্যমান ব্যক্তিগত কী-এর পাথ নেয়। বিদ্যমান লগইন তথ্যের জন্য Git সহায়ক ব্যবহৃত হয়।
+প্ল্যাটফর্মের পর হোস্টিং বিকল্প থাকলে সেটি বাছুন। শুধু নিজস্ব সার্ভারের জন্য ঠিকানা লাগবে। ব্রাউজারে অনুমোদনের পর কমিটের নাম ও ইমেল নিশ্চিত করুন। ইমেল না পেলে নিজে লিখুন। Esc দিয়ে বাতিল করুন। সময়সীমা পাঁচ মিনিট।
+
+GitHub, GitLab, Bitbucket ও Azure DevOps-এ ব্রাউজারে লগইন করতে [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) ব্যবহৃত হয়। নিজস্ব সার্ভারে OAuth সেট করতে হতে পারে। পাসওয়ার্ড বা টোকেনের জন্য GCM ও সিস্টেমের লগইন তথ্যভাণ্ডার লাগে। Linux-এ Secret Service প্রয়োজন। OpenSSH বিদ্যমান ব্যক্তিগত কী-এর পাথ নেয়। বিদ্যমান লগইন তথ্যের জন্য Git সহায়ক ব্যবহৃত হয়।
 
 নিজস্ব সার্ভারের জন্য আগে URL লিখুন, যেমন `https://git.example.org:8443/git`। অন্য SSH পোর্টের জন্য `ssh://git.example.org:2222` দিন। অন্য সেবায় ব্রাউজার লগইনের জন্য সার্ভারের সমর্থন ও [GCM OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) সেটিং প্রয়োজন।
 
 স্থানীয় সেটিংস গ্লোবাল সেটিংসের ওপর অগ্রাধিকার পায়। একই রিপোজিটরির সব worktree এক সেটিংস ব্যবহার করে। নিশ্চিত করার আগে URL পরীক্ষা করুন। HTTP এনক্রিপশন ছাড়া লগইন তথ্য পাঠায়। HTTPS বেছে নিন। অ্যাকাউন্ট সম্পাদনার পর সংশ্লিষ্ট রিপোজিটরিতে আবার বাছুন।
 
-## সেটিংস ও আনইনস্টল
+> [!TIP]
+> Azure DevOps প্রতিষ্ঠানের জন্য `--org`, SSH প্রোফাইলের ওয়েব API পোর্টের জন্য `--api-port` এবং আবার লগইন করতে `gits -u 1 --login` ব্যবহার করুন। কমান্ড বা URL-এ পাসওয়ার্ড ও টোকেন লিখবেন না।
+
+<a name="settings"></a>
+
+## ⚙️ সেটিংস ও আনইনস্টল
 
 `gits -s` · ↑↓ বা সংখ্যা  Enter নিশ্চিত  ⌫ / Del সম্পাদনা  Esc ফিরে যান
 
-```sh
-gits -s
-gits -s update
-gits -s uninstall
-```
+| # | সেটিংস | কমান্ড |
+| --- | --- | --- |
+| 1 | ভাষা | `gits -s language` · `gits -s language bn` |
+| 2 | আপডেট দেখুন | `gits -s update` |
+| 3 | আনইনস্টল করুন | `gits -s uninstall` |
 
-মেনু [GitHub Releases](https://github.com/FischelChern/git-switch/releases) থেকে স্থিতিশীল সংস্করণ খোঁজে এবং প্যাকেজের SHA-256, নাম ও সংস্করণ যাচাই করে। রিলিজ না থাকলে সোর্স থেকে আপডেট করুন। সরানোর সময় অ্যাকাউন্ট রাখতে বা স্থানীয় প্রোফাইল ও পরিচালিত লগইন তথ্য মুছতে পারেন। বাইরের লগইন তথ্য, SSH কী ও Git সেটিংস থাকবে। প্রতি যুক্ত রিপোজিটরিতে `gits reset` চালান। গ্লোবাল ডিফল্ট থাকলে একবার `gits -g reset` চালান। শুধু npm ইনস্টলেশন সরাতে চালান
+ভাষা বদলাতে, আপডেট বা আনইনস্টল করতে `gits -s` চালান। npm বা Cargo দিয়ে ইনস্টল করলে আপডেটের আগে [GitHub Releases](https://github.com/FischelChern/git-switch/releases)-এর বাইনারি যাচাই করা হয়। অ্যাকাউন্ট রাখতে পারেন অথবা প্রোফাইল, সংরক্ষিত পরিচয়পত্র, তালিকা ও পছন্দ মুছে ফেলতে পারেন। বাইরের পরিচয়পত্র, SSH কী এবং Git সেটিংস অক্ষত থাকে। সংযোগ সরাতে আগে সেটিংস ফিরিয়ে নিন।
 
-```sh
-npm uninstall -g @fischelchern/git-switch
-```
+<a name="development"></a>
 
-## ডেভেলপমেন্ট
+## 🛠️ ডেভেলপমেন্ট
 
 ```sh
 cargo fmt --check
@@ -116,4 +240,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-[Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](LICENSE)

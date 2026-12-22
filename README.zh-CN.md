@@ -1,60 +1,129 @@
-# git-switch
+<div align="center">
+
+# 🔀 git-switch
+
+为每个仓库单独设置提交姓名、邮箱和拉取推送账号，也能设置全局默认账号或按编号克隆。`git-switch` 和 `gits` 共用账号，Git 原有的 `git switch` 仍用于切换分支。
+
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
+
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
 
-按仓库切换 Git 身份和认证，支持全局默认账号和按编号克隆。两个命令共用账号档案，Git 原有的 `git switch` 继续切换分支。
+</div>
 
-## 安装与更新
+[📥 安装](#install) · [🚀 快速上手](#quickstart) · [⌨️ 命令速查](#commands) · [👤 账号管理](#accounts) · [📚 仓库与克隆](#repositories) · [🔐 认证](#authentication) · [⚙️ 设置](#settings) · [🛠️ 开发](#development)
 
-本工具使用 Rust 编写。请安装 Git，使用 SSH 时还需 OpenSSH。使用 Node.js 18+ 和 npm，下面的命令会从 GitHub Releases 下载最新正式版，支持 macOS、Linux 和 Windows 的 x64 与 arm64。全局安装会注册 `git-switch` 和 `gits`。如果 npm 命令目录不在用户 PATH 中，会自动补齐，新开终端即可生效。执行 `gits -s update` 更新程序，重复安装命令也会更新 npm 启动器。
+<a name="install"></a>
+
+## 📥 安装与更新
+
+**macOS、Windows 和 Linux · x64 与 ARM64**
+
+先安装 Git，再任选一种方式安装。npm 需要 Node.js 18 及以上版本。安装脚本从 GitHub Releases 下载最新正式版程序，核对 SHA-256 和版本号。若用户 PATH 缺少 npm 全局命令目录，脚本会自动补齐，重新打开终端后生效。
+
+### 📦 [npm](https://www.npmjs.com/package/@fischelchern/git-switch)
+
+```sh
+npm install -g @fischelchern/git-switch
+git-switch --version
+gits -v
+```
+
+| 更新 | 卸载 |
+| --- | --- |
+| `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
+
+包名中需保留 `@fischelchern/`。安装后可用 `git-switch` 或 `gits`。只更新原生程序可运行 `gits -s update`。若 npm 阻止安装脚本，请允许本包的 `postinstall`，再执行 `npm rebuild -g @fischelchern/git-switch`。
+
+<details>
+<summary>通过 GitHub 源码包安装</summary>
+
+也可直接从主分支安装 npm 启动器，原生程序仍从正式 Release 下载。
 
 ```sh
 npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
-git-switch --version
 ```
 
-首个正式版发布前，或需要从源码编译时，请安装稳定版 Rust，在源码目录执行以下命令。两种安装方式任选一种。
+</details>
+
+### 💾 [直接下载 · Releases](https://github.com/FischelChern/git-switch/releases/latest)
+
+| OS | x64 | ARM64 |
+| --- | --- | --- |
+| macOS | [macOS x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-x86_64) | [macOS ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-aarch64) |
+| Linux | [Linux x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-x86_64) | [Linux ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-aarch64) |
+| Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
+
+用 [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS) 核对文件。下载后改名为 `git-switch`，Windows 使用 `git-switch.exe`。macOS 和 Linux 需添加可执行权限。将文件放在 PATH 内的目录，再复制一份命名为 `gits` 或 `gits.exe` 即可使用短命令。手动安装的两个文件需自行替换或删除。
+
+### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
+
+已有 GitHub Packages 读取权限时可用此方式。登录时输入 GitHub 用户名，仅在密码提示中输入具备 [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) 权限的经典个人访问令牌。此登录独立于工具中的 Git 账号。
+
+```sh
+npm login --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
+```
+
+### 🦀 从源码构建
+
+安装稳定版 Rust 和 Cargo 后，在源码根目录执行以下命令，同时安装两个入口。
 
 ```sh
 cargo install --path . --locked
 ```
 
-## 快速上手
+<a name="quickstart"></a>
+
+## 🚀 快速上手
 
 命令行默认简体中文，选择的语言会保存，所有帮助入口都会跟随。可以在任意目录添加账号，然后进入 Git 仓库选择编号。示例使用 1 号账号。例如，`gits -s language en` 切到英文，`gits -s language zh-CN` 切回简体中文。
-
-`↑↓ 或数字  ↵ 确认  ⌫ / Del 修改  Esc 返回`
-
-在 `gits -l` 用 ↑↓ 或输入编号选择账号。按 `Enter` 查看详情，按 `U` 修改，按 `Esc` 返回。修改后仍选中原账号。添加或修改时，`Esc` 返回上一步，`Ctrl+C` 退出整个操作。密码或 Token 退回后需重新输入。
-
-`U` 和 `D` 只在账号列表生效。按 `D` 后核对账号和删除范围，输入 `y` 再按回车才能删除。直接回车、`N` 或 `Esc` 都会保留账号。
-
-删除后账号编号从 1 开始连续排列。所有数字命令都以最新的 `gits -l` 为准，已有仓库绑定保持不变。脚本里写死的编号可能指向其他账号。
-
-选择平台后，支持自建的平台会显示托管方式。官方托管自动使用默认地址，仅自建服务需要填写服务器。选浏览器授权后先登录，再确认自动填入的提交姓名和邮箱、填写备注。平台未提供邮箱时需手填。按 Esc 取消授权，等待超过 5 分钟会自动退出。
 
 ```sh
 gits -s language zh-CN
 gits -h
 gits -a
 gits -l
+```
+
+### 账号列表示例
+
+```text
+编号  Git 平台  用户名     账号       备注
+1     GitHub    Alex Chen  alex-dev   个人
+2     GitLab    Alex Chen  alex-work  工作
+```
+
+`↑↓ 或数字选择  回车 详情  U 修改  D 删除  Esc 返回`
+
+### 进入已有项目后
+
+按当前列表编号选择。下面的示例给当前仓库应用 1 号账号，并查看实际身份。
+
+```sh
 gits 1
 gits current
 ```
 
-## 命令速查
+多个远程可用 `gits 1 --remote upstream` 指定目标。`gits -g 1` 设置全局默认账号并保留原远程地址。`gits reset` 恢复当前仓库的原配置，`gits -g reset` 恢复全局原配置。
+
+<a name="commands"></a>
+
+## ⌨️ 命令速查
 
 | 命令速查 | 简写 / 范围 | 用途 |
 | --- | --- | --- |
+| `gits` | `git-switch` | 在终端选择要应用的账号 |
 | `gits add` | `gits -a` | 添加凭证 |
 | `gits list` | `gits -l` | 查看账号列表 |
 | `gits list 1` | `gits -l 1` | Git 账号详情 |
-| `gits get` | `gits -g` | 本机 Git 账号与配置 |
+| `gits get` | `gits -g` | 扫描本机项目，自动导入可识别的 Git 身份 |
 | `gits update 2` | `gits -u 2` | 修改账号或凭证 |
-| `gits del 2` | `gits -d 2` | 删除账号和托管凭证 |
+| `gits del` / `gits del 2` | `gits -d` / `gits -d 2` | 删除账号和托管凭证 |
 | `gits 1` | `git-switch 1` | 切换当前仓库账号 |
 | `gits --global 1` | `gits -g 1` | 全局默认 |
-| `gits 1 repo list` | `gits 1 -r / gits 1 -r -l` | 列出所有拥有和参与的仓库 |
+| `gits 1 repo list` | `gits 1 -r` / `gits 1 -r -l` | 列出所有拥有和参与的仓库 |
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | 按上次列表的编号克隆 |
 | `gits 1 clone URL` | `gits 1 -c URL` | 用指定账号克隆并绑定 |
 | `gits 1 -r --ask-token` | — | 仅本次查询仓库时输入 API Token，不保存 |
@@ -65,47 +134,87 @@ gits current
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
 
+<a name="accounts"></a>
+
+## 👤 账号管理
+
+### `gits -l`
+
+在 `gits -l` 用 ↑↓ 或输入编号选择账号。按 `Enter` 查看详情，按 `U` 修改，按 `Esc` 返回。修改后仍选中原账号。添加或修改时，`Esc` 返回上一步，`Ctrl+C` 退出整个操作。密码或 Token 退回后需重新输入。
+
+`U` 和 `D` 只在账号列表生效。按 `D` 后核对账号和删除范围，输入 `y` 再按回车才能删除。直接回车、`N` 或 `Esc` 都会保留账号。
+
+> [!IMPORTANT]
+> 删除后账号编号从 1 开始连续排列。所有数字命令都以最新的 `gits -l` 为准，已有仓库绑定保持不变。脚本里写死的编号可能指向其他账号。
+
+修改或删除账号不会批量改写仓库。修改后在项目里重新选择即可生效。已删除账号的旧绑定在 `gits current` 中显示为 `—`。
+
+### `gits get` · `gits -g`
+
 `gits get` 或不带编号的 `gits -g` 会扫描当前用户主目录和附加目录，自动将可识别的 Git 身份去重导入 `gits list`，保留已有备注。跳过隐藏目录、系统缓存、依赖和工具自身。只导入身份信息，不读取或复制密码、Token、私钥内容。仅有提交邮箱时无法确定平台登录名，请用 `gits -u 编号` 补全「待确认」记录后再切换。`gits -g 3` 仍设置 3 号为全局默认。
 
 在 `gits -l` 选择账号，或用 `gits -l 1` 直接查看详情。本地仓库按名称、路径和账号来源展示，区分项目绑定与全局默认，不会跳转目录。只读扫描 `~/WorkSpace`、当前仓库和曾经切换或克隆的项目。可用 `GIT_SWITCH_SCAN_ROOTS` 添加根目录，macOS 和 Linux 用冒号分隔，Windows 用分号分隔。扫描跳过 Git 内部目录、工具自身、符号链接和常见依赖及构建目录。
+
+<a name="repositories"></a>
+
+## 📚 仓库与克隆
 
 仓库编号属于该账号最近一次成功的查询结果，刷新后可能变化。列表合并个人、协作和组织仓库，包含有权访问的私有项目。SSH 档案查列表还需 API Token，临时输入不会保存。
 
 ```sh
 gits 1 -r
+```
+
+| 编号 | 归属 | 可见性 | 仓库名 |
+| --- | --- | --- | --- |
+| 1 | 个人 | 公开 | dotfiles |
+| 2 | 组织/团队 | 私有 | studio/api |
+| 3 | 协作 | 私有 | mobile |
+| 4 | 个人 | 私有 | notes |
+
+在列表按回车查看仓库详情，确认后才克隆。归属与可见性分列显示。选择「其他 Git 服务」时可直接按地址克隆，无法用 API 列出仓库。
+
+### 示例
+
+**`alex-dev` → `studio/api`**
+
+```sh
 gits 1 -r -c 2
+```
+
+**HTTPS**
+
+```sh
 gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 ```
 
-## 认证与作用范围
+**SSH**
+
+```sh
+gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
+```
+
+<a name="authentication"></a>
+
+## 🔐 认证与作用范围
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
 `1` 账号密码 / Token · `2` 浏览器授权 · `3` SSH 私钥 · `4` 已有 Git 凭证
 
-GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）完成。自建服务可能需要配置 OAuth。密码或 Token 登录也需 GCM 和系统凭证库，Linux 需 Secret Service。SSH 只引用现有私钥路径。已有凭证模式复用 Git 助手。
+选择平台后，支持自建的平台会显示托管方式。官方托管自动使用默认地址，仅自建服务需要填写服务器。选浏览器授权后先登录，再确认自动填入的提交姓名和邮箱、填写备注。平台未提供邮箱时需手填。按 Esc 取消授权，等待超过 5 分钟会自动退出。
+
+GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）完成。自建服务可能需要配置 OAuth。密码或 Token 登录也需 GCM 和系统凭证库，Linux 需 Secret Service。OpenSSH 只引用现有私钥路径。已有凭证模式复用 Git 助手。
 
 官方托管自动使用平台地址。自建服务先填网址，再选认证方式。Web 地址可带端口和部署路径，如 `https://git.example.org:8443/git`。非标准 SSH 端口可填 `ssh://git.example.org:2222`。其他主机的浏览器授权需要服务端支持并配置 [GCM 通用 OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md)。缺少配置会停止授权，不会改用密码。
 
 仓库设置优先于全局设置，同仓库的 worktree 共享配置。确认前请核对远程地址。HTTP 会明文传输凭证，建议使用 HTTPS。编辑账号后，在需要更新的仓库重新选择编号。
 
-## 设置与卸载
+> [!TIP]
+> Azure DevOps 可用 `--org` 指定组织，查询 SSH 账号的仓库列表时可用 `--api-port` 指定 Web API 端口，`gits -u 1 --login` 可重新认证。请勿把密码或 Token 写进命令和地址。
 
-`gits -s` · ↑↓ 或数字  ↵ 确认  ⌫ / Del 修改  Esc 返回
-
-```sh
-gits -s
-gits -s update
-gits -s uninstall
-```
-
-菜单从 [GitHub Releases](https://github.com/FischelChern/git-switch/releases) 检查正式版并校验安装包的 SHA-256、包名和版本。尚无正式版时可通过源码更新。卸载菜单可选择保留账号，或删除本地档案和托管凭证。外部凭证、SSH 私钥和 Git 配置都会保留。如需撤销绑定，请先在每个已绑定仓库分别运行 `gits reset`。如果还设置了全局默认账号，再运行一次 `gits -g reset`。仅卸载 npm 程序可执行以下命令。
-
-```sh
-npm uninstall -g @fischelchern/git-switch
-```
-
-## 平台和认证
+<details>
+<summary>平台和认证</summary>
 
 | 托管平台 | 参数 | 服务器 | 浏览器授权 |
 | --- | --- | --- | --- |
@@ -126,16 +235,37 @@ npm uninstall -g @fischelchern/git-switch
 - **SSH** 使用 `--mode ssh`，仅引用已有私钥绝对路径，私钥口令由 OpenSSH 或 ssh-agent 处理。默认 SSH 用户为 `git`，Gitblit 和 SourceForge 默认使用登录账号，允许通过 `--ssh-user` 修改。匹配主机时使用 `ssh -F none`，绕开 SSH 配置中的额外私钥，依赖 Host 别名或跳板机时请留意。其他主机仍走普通 SSH。
 - **已有凭证** 使用 `--mode existing`，复用系统 Git 助手并提供登录用户名。助手需能按用户名匹配。该模式不导入、不删除外部凭证。
 
-## 范围与还原
+</details>
+
+<details>
+<summary>范围与还原</summary>
 
 - 账号元数据位于 macOS / Linux 的 `~/.config/git-switch/accounts.json`（支持 `XDG_CONFIG_HOME`）或 Windows 的 `%APPDATA%\git-switch\accounts.json`。密码和 Token 交由系统凭证库，工具不在档案和 Git URL 中保存它们。无需将凭证发给他人。
 - 仓库模式写入 Git 公共目录的 `config`。同仓库的 worktree 共用设置。同一仓库中，相同服务器和协议的远程共用 HTTP 认证。SSH 密钥按主机生效。程序检查指定远程的 fetch 和 push 地址，转换协议、使用明文 HTTP 时会提示。优先使用 HTTPS。不要在仓库地址中嵌入密码或 Token。
-- 全局模式仅在显式使用 `-g` 后写入全局配置，保留各仓库的地址和协议。嵌入远程地址的用户名、本地设置及 Git 环境变量可能优先。要转换协议或去除旧用户名，请进入具体项目执行 `gits 编号`。
+- 全局模式仅在显式使用 `-g 编号` 后写入全局配置，保留各仓库的地址和协议。嵌入远程地址的用户名、本地设置及 Git 环境变量可能优先。要转换协议或去除旧用户名，请进入具体项目执行 `gits 编号`。
 - `update` 和 `del` 不扫描磁盘重写其他仓库。修改身份或认证方式后，在需要更新的仓库重新选择编号。删除当前绑定的档案前可先执行 `gits reset` 或 `gits -g reset`。删除档案后仍可还原配置。
 - 使用 Git 配置锁，在同目录校验后替换。遇到已手工修改的受管理字段、多个拉取或推送地址、冲突的主机或地址重写，会停止并提示。请先处理冲突。Gitblit 等自建服务若使用非标准路径，请直接提供服务器展示的目标协议地址。
 - `-y` 可跳过切换、克隆、删除或还原时的确认，仅在明确了解目标和影响时使用。
 
-## 开发与测试
+</details>
+
+<a name="settings"></a>
+
+## ⚙️ 设置与卸载
+
+`gits -s` · ↑↓ 或数字  ↵ 确认  ⌫ / Del 修改  Esc 返回
+
+| # | 设置 | 命令速查 |
+| --- | --- | --- |
+| 1 | 语言 | `gits -s language` · `gits -s language zh-CN` |
+| 2 | 更新 | `gits -s update` |
+| 3 | 卸载 | `gits -s uninstall` |
+
+运行 `gits -s` 选择语言、更新或卸载。通过 npm 或 Cargo 安装的程序可从 [GitHub Releases](https://github.com/FischelChern/git-switch/releases) 检查并校验更新。卸载时可保留账号，或一并清理档案、托管凭证、本地清单和偏好设置。外部凭证、SSH 私钥文件和 Git 配置会保留。要解除绑定，请先执行对应的恢复命令。
+
+<a name="development"></a>
+
+## 🛠️ 开发与测试
 
 ```sh
 cargo fmt --check
@@ -146,4 +276,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-[Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](LICENSE)

@@ -1,4 +1,4 @@
-name: Attach native binaries to a published release
+name: Release binaries and GitHub Packages
 on:
   release:
     types: [published]
@@ -13,31 +13,39 @@ jobs:
         include:
           - os: ubuntu-latest
             asset: git-switch-linux-x86_64
+            target: x86_64-unknown-linux-gnu
           - os: ubuntu-24.04-arm
             asset: git-switch-linux-aarch64
+            target: aarch64-unknown-linux-gnu
           - os: macos-15-intel
             asset: git-switch-macos-x86_64
+            target: x86_64-apple-darwin
           - os: macos-latest
             asset: git-switch-macos-aarch64
+            target: aarch64-apple-darwin
           - os: windows-latest
             asset: git-switch-windows-x86_64.exe
+            target: x86_64-pc-windows-msvc
           - os: windows-11-arm
             asset: git-switch-windows-aarch64.exe
+            target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal
-      - run: cargo +stable build --locked --release --bin git-switch
-      - shell: bash
+      - name: Build and check the tagged binary
+        shell: bash
         env:
           TAG: ${{ github.event.release.tag_name }}
           ASSET: ${{ matrix.asset }}
+          TARGET: ${{ matrix.target }}
         run: |
           set -eu
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          cargo +stable build --locked --release --bin git-switch --target "$TARGET"
           mkdir out
-          binary=target/release/git-switch
+          binary="target/$TARGET/release/git-switch"
           if [[ "$RUNNER_OS" == Windows ]]; then binary="$binary.exe"; fi
           test "$("$binary" --version | tr -d '\r')" = "git-switch ${TAG#v} (Rust)"
           cp "$binary" "out/$ASSET"
@@ -60,6 +68,42 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
+          set -eu
           cd out
+          test "$(find . -type f -name 'git-switch-*' | wc -l)" -eq 6
           sha256sum git-switch-* > SHA256SUMS
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" git-switch-* SHA256SUMS
+  github-packages:
+    needs: attach
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          registry-url: https://npm.pkg.github.com
+          scope: "@fischelchern"
+      - name: Verify package identity and pack the launcher
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          test "$(node -p 'require("./package.json").name')" = "@fischelchern/git-switch"
+          test "$(node -p 'require("./package.json").version')" = "${TAG#v}"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Publish and verify the GitHub package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          archive="fischelchern-git-switch-$version.tgz"
+          npm publish "$RUNNER_TEMP/$archive" --ignore-scripts --registry=https://npm.pkg.github.com --access public
+          mkdir "$RUNNER_TEMP/downloaded"
+          npm pack "@fischelchern/git-switch@$version" --ignore-scripts --registry=https://npm.pkg.github.com \
+            --cache "$RUNNER_TEMP/verify-cache" --pack-destination "$RUNNER_TEMP/downloaded"
+          cmp "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/downloaded/$archive"
+          sha512sum "$RUNNER_TEMP/downloaded/$archive"

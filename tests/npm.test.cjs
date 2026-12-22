@@ -24,6 +24,36 @@ test('release platforms and npm prefixes', () => {
   assert.equal(commandDir('C:\\tools\\node_modules\\@fischelchern\\git-switch', 'win32'), 'C:\\tools');
   assert.equal(commandDir('/project/node_modules/@fischelchern/git-switch', 'linux'), undefined);
 });
+test('every README links to the supported languages, commands and release assets', () => {
+  const repo = pkg.repository.url.replace(/^git\+|\.git$/g, '');
+  const languages = fs.readdirSync('locales').filter(f => f.endsWith('.json'));
+  const pages = languages.map(f => f === 'en.json' ? 'README.md' : 'README.' + f.replace(/\.json$/, '.md'));
+  const workflow = fs.readFileSync('.github/workflows/release.yml', 'utf8');
+  const assets = ['SHA256SUMS'];
+  for (const os of ['linux', 'darwin', 'win32']) {
+    for (const arch of ['x64', 'arm64']) {
+      const name = assetName(os, arch);
+      assert.ok(workflow.includes('asset: ' + name), name);
+      assets.push(name);
+    }
+  }
+  for (const [i, page] of pages.entries()) {
+    const doc = fs.readFileSync(page, 'utf8');
+    const locale = JSON.parse(fs.readFileSync(path.join('locales', languages[i]), 'utf8'));
+    const expected = [
+      ...pages.map(name => '](' + name + ')'),
+      ...assets.map(name => '](' + repo + '/releases/latest/download/' + name + ')'),
+      'npm install -g ' + pkg.name, 'npm install -g ' + pkg.name + '@latest',
+      'npm uninstall -g ' + pkg.name, '--registry=https://npm.pkg.github.com',
+      'gits -s language ' + languages[i].slice(0, -5), 'git-switch --version', 'gits -v',
+      'gits -g 1', 'gits -g reset', 'gits 1 -r -c 2', 'gits 1 -r --ask-token', locale.account_keys
+    ];
+    for (const item of expected) assert.ok(doc.includes(item), page + ' missing ' + item);
+    for (const [, anchor] of doc.matchAll(/\]\(#([\w-]+)\)/g)) {
+      assert.ok(doc.includes('<a name="' + anchor + '"></a>'), page + ' missing #' + anchor);
+    }
+  }
+});
 test('PATH is appended once, with quoted paths and existing contents intact', {skip: process.platform === 'win32'}, t => {
   const home = sandbox(t);
   const dir = path.join(home, "user's tools/bin");

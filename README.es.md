@@ -1,60 +1,129 @@
-# git-switch
+<div align="center">
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+# 🔀 git-switch
 
 Cambia de cuenta Git por repositorio, elige una cuenta global y clona por número. Ambos comandos comparten los mismos perfiles. `git switch` sigue cambiando de rama.
 
-## Instalación y actualización
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
 
-La herramienta está escrita en Rust. Instala Git y, para SSH, OpenSSH. Con Node.js 18+ y npm, este comando instala `git-switch` y `gits` desde la última versión estable de GitHub Releases para macOS, Linux o Windows (x64 y arm64). Si hace falta, agrega el directorio global de npm al PATH del usuario. Abre otra terminal tras el cambio. Usa `gits -s update` para actualizar el binario o repite la instalación para renovar también el lanzador de npm.
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+
+</div>
+
+[📥 Instalar](#install) · [🚀 Primeros pasos](#quickstart) · [⌨️ Comandos](#commands) · [👤 Cuentas](#accounts) · [📚 Repositorios](#repositories) · [🔐 Autenticación](#authentication) · [⚙️ Ajustes](#settings) · [🛠️ Desarrollo](#development)
+
+<a name="install"></a>
+
+## 📥 Instalación y actualización
+
+**macOS, Windows y Linux · x64 y ARM64**
+
+Instala Git y elige un método. El lanzador de npm requiere Node.js 18 o superior. Descarga el último binario estable de GitHub Releases, comprueba el SHA-256 y la versión y añade el directorio global de npm al PATH del usuario si hace falta. Abre otra terminal si cambia el PATH.
+
+### 📦 [npm](https://www.npmjs.com/package/@fischelchern/git-switch)
+
+```sh
+npm install -g @fischelchern/git-switch
+git-switch --version
+gits -v
+```
+
+| Actualizar | Desinstalar |
+| --- | --- |
+| `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
+
+Conserva el prefijo `@fischelchern/`. Usa `git-switch` o `gits`. Para actualizar solo el binario, ejecuta `gits -s update`. Si npm bloquea los scripts, autoriza `postinstall` para este paquete y ejecuta `npm rebuild -g @fischelchern/git-switch`.
+
+<details>
+<summary>Instalar desde el archivo de GitHub</summary>
+
+El archivo instala el lanzador de la rama principal. El binario sigue procediendo de la versión estable.
 
 ```sh
 npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
-git-switch --version
 ```
 
-Antes de la primera publicación o para compilar desde el código fuente, instala Rust estable y ejecuta este comando en el repositorio. Elige un solo método.
+</details>
+
+### 💾 [Descarga directa · Releases](https://github.com/FischelChern/git-switch/releases/latest)
+
+| OS | x64 | ARM64 |
+| --- | --- | --- |
+| macOS | [macOS x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-x86_64) | [macOS ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-aarch64) |
+| Linux | [Linux x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-x86_64) | [Linux ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-aarch64) |
+| Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
+
+Verifica el archivo con [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS). Renómbralo a `git-switch` o `git-switch.exe` en Windows. Dale permiso de ejecución en macOS o Linux y colócalo en el PATH. Copia el archivo como `gits` o `gits.exe` para usar el comando corto. Para actualizar o desinstalar, sustituye o borra los dos archivos manualmente.
+
+### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
+
+Si tienes acceso a GitHub Packages, inicia sesión con tu nombre de GitHub y un token personal clásico con [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry). Escribe el token solo cuando se solicite la contraseña. Esta cuenta es independiente de los perfiles de Git.
+
+```sh
+npm login --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
+```
+
+### 🦀 Compilar desde el código fuente
+
+Con Rust estable y Cargo, ejecuta este comando en la raíz del repositorio para instalar ambos comandos.
 
 ```sh
 cargo install --path . --locked
 ```
 
-## Primeros pasos
+<a name="quickstart"></a>
+
+## 🚀 Primeros pasos
 
 La interfaz empieza en chino simplificado. Tu elección de idioma se guarda y se aplica a toda la ayuda. Añade una cuenta en cualquier directorio y selecciona su número dentro de un repositorio Git. Los ejemplos usan la cuenta 1.
-
-`↑↓ o número  Intro Confirmar  ⌫ / Del Editar  Esc Volver`
-
-En `gits -l`, selecciona la cuenta con ↑↓ o su número. Pulsa `Intro` para ver los detalles, `U` para editar y `Esc` para volver. La cuenta sigue seleccionada después de editarla. Al añadir o editar una cuenta, `Esc` vuelve al paso anterior y `Ctrl+C` sale del asistente. Si vuelves al campo de contraseña o token, tendrás que introducirlo de nuevo.
-
-`U` y `D` solo funcionan en la lista de cuentas. Pulsa `D` para revisar qué se eliminará. Escribe `y` y pulsa Intro para eliminar. Pulsa Intro sin escribir nada, `N` o `Esc` para conservar la cuenta.
-
-Tras una eliminación, las cuentas se renumeran desde 1. Todos los comandos usan los números actuales de `gits -l`. Los repositorios conservan sus cuentas vinculadas. Un número fijo en un script podría apuntar a otra cuenta.
-
-Elige la plataforma y el tipo de alojamiento si se ofrece. Solo un servidor propio requiere una dirección. Tras la autorización en el navegador, confirma el nombre y correo del commit o añade el correo si falta. Esc cancela la autorización. El tiempo límite es de cinco minutos.
 
 ```sh
 gits -s language es
 gits -h
 gits -a
 gits -l
+```
+
+### Ejemplo de cuentas
+
+```text
+N.º  Plataforma Git  Nombre     Cuenta     Nota
+1    GitHub          Alex Chen  alex-dev   Personal
+2    GitLab          Alex Chen  alex-work  Trabajo
+```
+
+`↑↓ o número  Intro Detalles  U Editar  D Eliminar  Esc Volver`
+
+### En un repositorio existente
+
+Usa el número actual. El ejemplo asigna la cuenta 1 al repositorio actual y muestra la identidad activa.
+
+```sh
 gits 1
 gits current
 ```
 
-## Comandos
+Usa `--remote upstream` para elegir un remoto. `gits -g 1` establece la cuenta global sin modificar las URL. `gits reset` restaura la configuración local y `gits -g reset` la global.
+
+<a name="commands"></a>
+
+## ⌨️ Comandos
 
 | Comandos | Atajo / alcance | Acción |
 | --- | --- | --- |
+| `gits` | `git-switch` | Elegir una cuenta en la terminal |
 | `gits add` | `gits -a` | Añadir credenciales |
 | `gits list` | `gits -l` | Listar cuentas |
 | `gits list 1` | `gits -l 1` | Detalles de la cuenta Git |
-| `gits get` | `gits -g` | Cuentas y configuración de Git en este equipo |
+| `gits get` | `gits -g` | Importar las identidades Git detectadas en este equipo |
 | `gits update 2` | `gits -u 2` | Editar cuenta o credenciales |
-| `gits del 2` | `gits -d 2` | Borrar cuenta y credenciales gestionadas |
+| `gits del` / `gits del 2` | `gits -d` / `gits -d 2` | Borrar cuenta y credenciales gestionadas |
 | `gits 1` | `git-switch 1` | Cambiar cuenta del repositorio |
 | `gits --global 1` | `gits -g 1` | Valor global predeterminado |
-| `gits 1 repo list` | `gits 1 -r / gits 1 -r -l` | Listar repositorios propios y compartidos |
+| `gits 1 repo list` | `gits 1 -r` / `gits 1 -r -l` | Listar repositorios propios y compartidos |
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | Clonar por número de la última lista |
 | `gits 1 clone URL` | `gits 1 -c URL` | Clonar y vincular la cuenta |
 | `gits 1 -r --ask-token` | — | Pedir un token de API solo para esta consulta, sin guardarlo |
@@ -65,47 +134,102 @@ gits current
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
 
+<a name="accounts"></a>
+
+## 👤 Cuentas
+
+### `gits -l`
+
+En `gits -l`, selecciona la cuenta con ↑↓ o su número. Pulsa `Intro` para ver los detalles, `U` para editar y `Esc` para volver. La cuenta sigue seleccionada después de editarla. Al añadir o editar una cuenta, `Esc` vuelve al paso anterior y `Ctrl+C` sale del asistente. Si vuelves al campo de contraseña o token, tendrás que introducirlo de nuevo.
+
+`U` y `D` solo funcionan en la lista de cuentas. Pulsa `D` para revisar qué se eliminará. Escribe `y` y pulsa Intro para eliminar. Pulsa Intro sin escribir nada, `N` o `Esc` para conservar la cuenta.
+
+> [!IMPORTANT]
+> Tras una eliminación, las cuentas se renumeran desde 1. Todos los comandos usan los números actuales de `gits -l`. Los repositorios conservan sus cuentas vinculadas. Un número fijo en un script podría apuntar a otra cuenta.
+
+Editar o eliminar una cuenta no reescribe los repositorios. Vuelve a aplicar la cuenta tras editarla. Si la cuenta vinculada se eliminó, `gits current` muestra `—`.
+
+### `gits get` · `gits -g`
+
 `gits get` o `gits -g` busca proyectos accesibles en tu carpeta personal y los directorios adicionales. Importa las identidades en `gits list` sin duplicados y conserva las notas. Omite carpetas ocultas, cachés y dependencias. No importa contraseñas, tokens ni claves. Completa las cuentas por confirmar con `gits -u ID`. `gits -g 3` fija la cuenta global.
 
 Selecciona una cuenta en `gits -l` o usa `gits -l 1` para ver los detalles. La lista indica el nombre, la ruta y si se usa la cuenta local o global. La búsqueda de solo lectura abarca `~/WorkSpace`, el repositorio actual y los proyectos ya seleccionados. Añade carpetas con `GIT_SWITCH_SCAN_ROOTS`.
+
+<a name="repositories"></a>
+
+## 📚 Repositorios
 
 Los números corresponden a la última consulta correcta de esa cuenta y pueden cambiar al actualizar la lista. Se muestran repositorios propios, compartidos y de organizaciones, incluidos los privados con acceso. Los perfiles SSH requieren un token de API aparte para listar. El token temporal no se guarda.
 
 ```sh
 gits 1 -r
+```
+
+| N.º | Relación | Visibilidad | Repositorio |
+| --- | --- | --- | --- |
+| 1 | Personal | Público | dotfiles |
+| 2 | Organización/equipo | Privado | studio/api |
+| 3 | Colaborador | Privado | mobile |
+| 4 | Personal | Privado | notes |
+
+Pulsa Intro para ver los detalles y confirma antes de clonar. Se muestran por separado la relación y la visibilidad. Para otros servicios Git, clona con la URL directa. No hay lista de repositorios para ese modo.
+
+### Ejemplos
+
+**`alex-dev` → `studio/api`**
+
+```sh
 gits 1 -r -c 2
+```
+
+**HTTPS**
+
+```sh
 gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 ```
 
-## Autenticación y alcance
+**SSH**
+
+```sh
+gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
+```
+
+<a name="authentication"></a>
+
+## 🔐 Autenticación y alcance
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
 `1` Contraseña de cuenta / token · `2` Acceso por navegador · `3` Clave privada SSH · `4` Credenciales Git existentes
 
-El inicio de sesión por navegador usa [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) para GitHub, GitLab, Bitbucket y Azure DevOps. Las instancias propias pueden necesitar OAuth. Las contraseñas y los tokens requieren GCM y el almacén del sistema, con Secret Service en Linux. SSH usa la ruta de una clave existente. Las credenciales existentes usan el asistente Git configurado.
+Elige la plataforma y el tipo de alojamiento si se ofrece. Solo un servidor propio requiere una dirección. Tras la autorización en el navegador, confirma el nombre y correo del commit o añade el correo si falta. Esc cancela la autorización. El tiempo límite es de cinco minutos.
+
+El inicio de sesión por navegador usa [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) para GitHub, GitLab, Bitbucket y Azure DevOps. Las instancias propias pueden necesitar OAuth. Las contraseñas y los tokens requieren GCM y el almacén del sistema, con Secret Service en Linux. OpenSSH usa la ruta de una clave existente. Las credenciales existentes usan el asistente Git configurado.
 
 En un servidor propio, introduce antes la URL, como `https://git.example.org:8443/git`. Para otro puerto SSH usa `ssh://git.example.org:2222`. Otros servicios requieren un servidor compatible y [OAuth genérico de GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) para acceder desde el navegador.
 
 Los ajustes locales prevalecen sobre los globales. Los worktrees comparten la configuración del repositorio. Revisa las URL antes de confirmar. HTTP transmite credenciales sin cifrar. Usa HTTPS. Después de editar un perfil, vuelve a seleccionarlo en los repositorios afectados.
 
-## Ajustes y desinstalación
+> [!TIP]
+> Usa `--org` para Azure DevOps, `--api-port` para el puerto web de un perfil SSH y `gits -u 1 --login` para volver a autenticarte. No escribas contraseñas ni tokens en comandos o URL.
+
+<a name="settings"></a>
+
+## ⚙️ Ajustes y desinstalación
 
 `gits -s` · ↑↓ o número  Intro Confirmar  ⌫ / Del Editar  Esc Volver
 
-```sh
-gits -s
-gits -s update
-gits -s uninstall
-```
+| # | Ajustes | Comandos |
+| --- | --- | --- |
+| 1 | Idioma | `gits -s language` · `gits -s language es` |
+| 2 | Buscar actualizaciones | `gits -s update` |
+| 3 | Desinstalar | `gits -s uninstall` |
 
-El menú consulta versiones estables en [GitHub Releases](https://github.com/FischelChern/git-switch/releases) y verifica SHA-256, el nombre y la versión del paquete. Si no hay versión publicada, actualiza desde el código fuente. Al desinstalar puedes conservar los perfiles o borrar los perfiles locales y sus credenciales gestionadas. Se conservan las claves SSH, las credenciales externas y la configuración Git. Ejecuta `gits reset` en cada repositorio vinculado. Si configuraste la cuenta global, ejecuta también `gits -g reset` una vez. Para quitar solo la instalación npm, ejecuta
+Usa `gits -s` para cambiar el idioma, actualizar o desinstalar. Con npm o Cargo, la herramienta verifica los binarios de [GitHub Releases](https://github.com/FischelChern/git-switch/releases) antes de actualizar. Puedes conservar las cuentas o borrar los perfiles, credenciales gestionadas, listas y preferencias. Las credenciales externas, las claves SSH y la configuración de Git se conservan. Restaura antes las vinculaciones que quieras quitar.
 
-```sh
-npm uninstall -g @fischelchern/git-switch
-```
+<a name="development"></a>
 
-## Desarrollo
+## 🛠️ Desarrollo
 
 ```sh
 cargo fmt --check
@@ -116,4 +240,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-[Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](LICENSE)

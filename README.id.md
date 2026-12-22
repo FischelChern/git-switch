@@ -1,60 +1,129 @@
-# git-switch
+<div align="center">
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+# 🔀 git-switch
 
 Ganti akun Git per repositori, tetapkan akun global, dan klon berdasarkan nomor. Kedua perintah memakai profil yang sama. `git switch` tetap digunakan untuk berganti cabang.
 
-## Instalasi dan pembaruan
+[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](LICENSE)
 
-CLI ini ditulis dalam Rust. Pasang Git dan OpenSSH bila memakai SSH. Dengan Node.js 18+ dan npm, perintah berikut memasang `git-switch` dan `gits` dari rilis stabil terbaru di GitHub Releases untuk macOS, Linux, atau Windows (x64 dan arm64). Direktori global npm ditambahkan ke PATH pengguna bila perlu. Buka terminal baru setelah PATH berubah. Jalankan `gits -s update` untuk memperbarui biner atau ulangi pemasangan untuk memperbarui peluncur npm juga.
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Français](README.fr.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Bahasa Indonesia](README.id.md)
+
+</div>
+
+[📥 Instalasi](#install) · [🚀 Mulai](#quickstart) · [⌨️ Perintah](#commands) · [👤 Akun](#accounts) · [📚 Repositori](#repositories) · [🔐 Autentikasi](#authentication) · [⚙️ Pengaturan](#settings) · [🛠️ Pengembangan](#development)
+
+<a name="install"></a>
+
+## 📥 Instalasi dan pembaruan
+
+**macOS, Windows dan Linux · x64 dan ARM64**
+
+Pasang Git, lalu pilih satu metode. Peluncur npm memerlukan Node.js 18 atau lebih baru. Peluncur mengunduh biner stabil terbaru dari GitHub Releases, memeriksa SHA-256 dan versinya, lalu menambahkan direktori perintah global npm ke PATH pengguna jika perlu. Buka terminal baru jika PATH berubah.
+
+### 📦 [npm](https://www.npmjs.com/package/@fischelchern/git-switch)
+
+```sh
+npm install -g @fischelchern/git-switch
+git-switch --version
+gits -v
+```
+
+| Perbarui | Hapus instalasi |
+| --- | --- |
+| `npm update -g @fischelchern/git-switch` · `npm install -g @fischelchern/git-switch@latest` | `npm uninstall -g @fischelchern/git-switch` |
+
+Gunakan nama lengkap dengan awalan `@fischelchern/`. Kedua perintah `git-switch` dan `gits` tersedia. Untuk memperbarui biner saja, jalankan `gits -s update`. Jika npm memblokir skrip, izinkan `postinstall` paket ini lalu jalankan `npm rebuild -g @fischelchern/git-switch`.
+
+<details>
+<summary>Instal dari arsip GitHub</summary>
+
+Arsip ini memasang peluncur dari cabang utama. Biner tetap diambil dari rilis stabil.
 
 ```sh
 npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
-git-switch --version
 ```
 
-Sebelum rilis pertama atau untuk membangun dari sumber, pasang Rust stabil lalu jalankan perintah berikut di direktori repositori. Pilih satu metode saja.
+</details>
+
+### 💾 [Unduhan langsung · Releases](https://github.com/FischelChern/git-switch/releases/latest)
+
+| OS | x64 | ARM64 |
+| --- | --- | --- |
+| macOS | [macOS x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-x86_64) | [macOS ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-macos-aarch64) |
+| Linux | [Linux x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-x86_64) | [Linux ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-linux-aarch64) |
+| Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
+
+Periksa berkas dengan [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS). Ubah namanya menjadi `git-switch` atau `git-switch.exe` di Windows. Beri izin eksekusi pada macOS atau Linux, lalu letakkan berkas di PATH. Salin sebagai `gits` atau `gits.exe` untuk perintah singkat. Ganti atau hapus kedua berkas secara manual.
+
+### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
+
+Jika memiliki akses ke GitHub Packages, masuk dengan nama pengguna GitHub dan token akses pribadi klasik dengan izin [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry). Masukkan token hanya saat diminta kata sandi. Login ini terpisah dari profil Git.
+
+```sh
+npm login --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
+```
+
+### 🦀 Kompilasi dari sumber
+
+Dengan Rust stabil dan Cargo, jalankan perintah ini di direktori utama repositori untuk memasang keduanya.
 
 ```sh
 cargo install --path . --locked
 ```
 
-## Mulai menggunakan
+<a name="quickstart"></a>
+
+## 🚀 Mulai menggunakan
 
 Bahasa awal adalah Mandarin sederhana. Pilihan bahasa disimpan dan berlaku untuk seluruh bantuan. Tambahkan akun dari direktori mana pun, lalu pilih nomornya di repositori Git. Contoh ini menggunakan akun 1.
-
-`↑↓ atau angka  Enter Pilih  ⌫ / Del Edit  Esc Kembali`
-
-Di `gits -l`, pilih akun dengan ↑↓ atau ketik nomornya. Tekan `Enter` untuk melihat detail, `U` untuk mengubah, atau `Esc` untuk kembali. Akun tetap dipilih setelah diubah. Saat menambah atau mengubah akun, `Esc` kembali satu langkah dan `Ctrl+C` keluar dari panduan. Masukkan ulang kata sandi atau token jika Anda kembali ke kolom tersebut.
-
-`U` dan `D` hanya berfungsi di daftar akun. Tekan `D` untuk melihat data yang akan dihapus. Ketik `y` lalu tekan Enter untuk menghapus. Tekan Enter tanpa mengetik, `N`, atau `Esc` untuk mempertahankan akun.
-
-Setelah penghapusan, akun diberi nomor ulang mulai dari 1. Semua perintah memakai nomor terbaru di `gits -l`. Kaitan repositori yang sudah ada tetap sama. Nomor tetap dalam skrip bisa merujuk ke akun lain.
-
-Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
 
 ```sh
 gits -s language id
 gits -h
 gits -a
 gits -l
+```
+
+### Contoh daftar akun
+
+```text
+No.  Platform Git  Nama       Akun       Catatan
+1    GitHub        Alex Chen  alex-dev   Pribadi
+2    GitLab        Alex Chen  alex-work  Kerja
+```
+
+`↑↓ atau angka  Enter Detail  U Ubah  D Hapus  Esc Kembali`
+
+### Di repositori yang sudah ada
+
+Gunakan nomor terbaru. Contoh ini menerapkan akun 1 ke repositori saat ini dan menampilkan identitas yang digunakan.
+
+```sh
 gits 1
 gits current
 ```
 
-## Perintah
+Pilih remote dengan `--remote upstream`. Perintah `gits -g 1` menetapkan akun global tanpa mengubah URL. Gunakan `gits reset` untuk memulihkan konfigurasi lokal dan `gits -g reset` untuk konfigurasi global.
+
+<a name="commands"></a>
+
+## ⌨️ Perintah
 
 | Perintah | Pintasan / cakupan | Fungsi |
 | --- | --- | --- |
+| `gits` | `git-switch` | Pilih akun di terminal |
 | `gits add` | `gits -a` | Tambah kredensial |
 | `gits list` | `gits -l` | Daftar akun |
 | `gits list 1` | `gits -l 1` | Detail akun Git |
-| `gits get` | `gits -g` | Akun dan konfigurasi Git di komputer ini |
+| `gits get` | `gits -g` | Impor identitas Git yang terdeteksi di komputer ini |
 | `gits update 2` | `gits -u 2` | Edit akun atau kredensial |
-| `gits del 2` | `gits -d 2` | Hapus akun dan kredensial terkelola |
+| `gits del` / `gits del 2` | `gits -d` / `gits -d 2` | Hapus akun dan kredensial terkelola |
 | `gits 1` | `git-switch 1` | Ganti akun repositori ini |
 | `gits --global 1` | `gits -g 1` | Default global |
-| `gits 1 repo list` | `gits 1 -r / gits 1 -r -l` | Daftar repositori pribadi dan bersama |
+| `gits 1 repo list` | `gits 1 -r` / `gits 1 -r -l` | Daftar repositori pribadi dan bersama |
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | Klon dari nomor daftar terakhir |
 | `gits 1 clone URL` | `gits 1 -c URL` | Klon dan tautkan akun |
 | `gits 1 -r --ask-token` | — | Minta token API untuk daftar ini saja tanpa menyimpannya |
@@ -65,47 +134,102 @@ gits current
 
 `gits -h` · `gits --help` · `gits help` · `gits add -h`
 
+<a name="accounts"></a>
+
+## 👤 Akun
+
+### `gits -l`
+
+Di `gits -l`, pilih akun dengan ↑↓ atau ketik nomornya. Tekan `Enter` untuk melihat detail, `U` untuk mengubah, atau `Esc` untuk kembali. Akun tetap dipilih setelah diubah. Saat menambah atau mengubah akun, `Esc` kembali satu langkah dan `Ctrl+C` keluar dari panduan. Masukkan ulang kata sandi atau token jika Anda kembali ke kolom tersebut.
+
+`U` dan `D` hanya berfungsi di daftar akun. Tekan `D` untuk melihat data yang akan dihapus. Ketik `y` lalu tekan Enter untuk menghapus. Tekan Enter tanpa mengetik, `N`, atau `Esc` untuk mempertahankan akun.
+
+> [!IMPORTANT]
+> Setelah penghapusan, akun diberi nomor ulang mulai dari 1. Semua perintah memakai nomor terbaru di `gits -l`. Kaitan repositori yang sudah ada tetap sama. Nomor tetap dalam skrip bisa merujuk ke akun lain.
+
+Mengubah atau menghapus akun tidak menulis ulang repositori. Terapkan kembali akun setelah mengubahnya. Untuk akun yang dihapus, `gits current` menampilkan `—`.
+
+### `gits get` · `gits -g`
+
 `gits get` atau `gits -g` memindai proyek di direktori pengguna dan direktori tambahan. Identitas diimpor ke `gits list` tanpa duplikat dan catatan tetap tersimpan. Direktori tersembunyi, cache, dan dependensi dilewati. Kata sandi, token, dan kunci tidak diimpor. Lengkapi akun yang belum dikonfirmasi dengan `gits -u ID`. `gits -g 3` menetapkan akun global.
 
 Pilih akun di `gits -l` atau gunakan `gits -l 1` untuk detail. Daftar menampilkan nama, lokasi, dan sumber akun lokal atau global. Pencarian hanya membaca `~/WorkSpace`, repositori saat ini, dan proyek yang pernah dipilih. Tambahkan direktori dengan `GIT_SWITCH_SCAN_ROOTS`.
+
+<a name="repositories"></a>
+
+## 📚 Repositori
 
 Nomor merujuk pada daftar terakhir yang berhasil dimuat untuk akun tersebut. Nomor bisa berubah saat daftar diperbarui. Repositori pribadi, kolaborasi dan organisasi ditampilkan, termasuk repositori privat yang bisa diakses. Profil SSH memerlukan token API terpisah untuk daftar. Token sementara tidak disimpan.
 
 ```sh
 gits 1 -r
+```
+
+| No. | Kepemilikan | Visibilitas | Repositori |
+| --- | --- | --- | --- |
+| 1 | Pribadi | Publik | dotfiles |
+| 2 | Organisasi/tim | Privat | studio/api |
+| 3 | Kolaborator | Privat | mobile |
+| 4 | Pribadi | Privat | notes |
+
+Tekan Enter untuk melihat detail dan konfirmasikan sebelum mengkloning. Hubungan dan visibilitas tampil terpisah. Untuk layanan Git lainnya, gunakan URL langsung tanpa daftar repositori.
+
+### Contoh
+
+**`alex-dev` → `studio/api`**
+
+```sh
 gits 1 -r -c 2
+```
+
+**HTTPS**
+
+```sh
 gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 ```
 
-## Autentikasi dan cakupan
+**SSH**
+
+```sh
+gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
+```
+
+<a name="authentication"></a>
+
+## 🔐 Autentikasi dan cakupan
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
 `1` Kata sandi akun / token · `2` Masuk lewat peramban · `3` Kunci privat SSH · `4` Kredensial Git yang ada
 
-Masuk melalui peramban menggunakan [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) untuk GitHub, GitLab, Bitbucket, dan Azure DevOps. Server sendiri mungkin memerlukan OAuth. Kata sandi dan token memerlukan GCM serta penyimpanan kredensial sistem, yaitu Secret Service di Linux. SSH menggunakan jalur kunci yang sudah ada. Mode kredensial yang ada memakai asisten Git yang dikonfigurasi.
+Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
+
+Masuk melalui peramban menggunakan [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) untuk GitHub, GitLab, Bitbucket, dan Azure DevOps. Server sendiri mungkin memerlukan OAuth. Kata sandi dan token memerlukan GCM serta penyimpanan kredensial sistem, yaitu Secret Service di Linux. OpenSSH menggunakan jalur kunci yang sudah ada. Mode kredensial yang ada memakai asisten Git yang dikonfigurasi.
 
 Untuk server sendiri, masukkan URL terlebih dahulu, misalnya `https://git.example.org:8443/git`. Untuk port SSH khusus gunakan `ssh://git.example.org:2222`. Layanan lain memerlukan server yang mendukung [OAuth generik GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) untuk login melalui browser.
 
 Pengaturan lokal mengalahkan pengaturan global. Semua worktree berbagi konfigurasi repositori. Periksa URL sebelum menyetujui. HTTP mengirim kredensial tanpa enkripsi. Gunakan HTTPS. Setelah mengedit akun, pilih ulang pada repositori yang perlu diperbarui.
 
-## Pengaturan dan penghapusan
+> [!TIP]
+> Gunakan `--org` untuk Azure DevOps, `--api-port` untuk port API web profil SSH, dan `gits -u 1 --login` untuk autentikasi ulang. Jangan cantumkan kata sandi atau token dalam perintah dan URL.
+
+<a name="settings"></a>
+
+## ⚙️ Pengaturan dan penghapusan
 
 `gits -s` · ↑↓ atau angka  Enter Pilih  ⌫ / Del Edit  Esc Kembali
 
-```sh
-gits -s
-gits -s update
-gits -s uninstall
-```
+| # | Pengaturan | Perintah |
+| --- | --- | --- |
+| 1 | Bahasa | `gits -s language` · `gits -s language id` |
+| 2 | Periksa pembaruan | `gits -s update` |
+| 3 | Hapus aplikasi | `gits -s uninstall` |
 
-Menu memeriksa rilis stabil di [GitHub Releases](https://github.com/FischelChern/git-switch/releases) dan memverifikasi SHA-256, nama serta versi paket. Jika belum ada rilis, perbarui dari kode sumber. Saat menghapus aplikasi, Anda dapat menyimpan akun atau menghapus profil lokal beserta kredensial terkelola. Kunci SSH, kredensial eksternal dan konfigurasi Git tetap ada. Jalankan `gits reset` di setiap repositori terkait. Jika ada default global, jalankan juga `gits -g reset` sekali. Untuk menghapus instalasi npm saja, jalankan
+Di `gits -s`, pilih bahasa, perbarui, atau hapus instalasi. Instalasi npm dan Cargo memverifikasi biner [GitHub Releases](https://github.com/FischelChern/git-switch/releases) saat memperbarui. Anda dapat mempertahankan akun atau menghapus profil, kredensial yang dikelola, daftar lokal, dan preferensi. Kredensial eksternal, kunci SSH, dan pengaturan Git tetap ada. Pulihkan dahulu pengaturan yang ingin dilepas.
 
-```sh
-npm uninstall -g @fischelchern/git-switch
-```
+<a name="development"></a>
 
-## Pengembangan
+## 🛠️ Pengembangan
 
 ```sh
 cargo fmt --check
@@ -116,4 +240,4 @@ npm test
 npm pack --ignore-scripts
 ```
 
-[Apache-2.0](LICENSE)
+⚖️ [Apache-2.0](LICENSE)
