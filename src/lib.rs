@@ -2,7 +2,7 @@ use anyhow::{ensure, Result};
 use i18n::t;
 use std::{
     env,
-    io::{self, Write},
+    io::{self, IsTerminal, Write},
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -18,6 +18,7 @@ mod catalog;
 mod cli;
 mod git;
 mod i18n;
+mod input;
 mod menu;
 mod profile;
 mod projects;
@@ -25,6 +26,9 @@ mod remote;
 mod settings;
 
 fn line(prompt: &str) -> Result<String> {
+    if io::stdin().is_terminal() {
+        return Ok(input::read(prompt, false)?.trim().to_owned());
+    }
     print!("{prompt} > ");
     io::stdout().flush()?;
     let mut value = String::new();
@@ -34,8 +38,8 @@ fn line(prompt: &str) -> Result<String> {
 
 fn ask(prompt: &str, default: Option<&str>) -> Result<String> {
     let mut value = match default {
-        Some(d) => line(&format!("{prompt} [{d}]"))?,
-        None => line(prompt)?,
+        Some(d) if !d.is_empty() => line(&format!("{prompt} [{d}]"))?,
+        _ => line(prompt)?,
     };
     if value.is_empty() {
         value = default
@@ -65,7 +69,9 @@ pub fn main() -> i32 {
     match cli::run(env::args().skip(1).collect()) {
         Ok(()) => 0,
         Err(err) => {
-            if err.to_string() == t("cancelled") {
+            if err.is::<input::Back>() {
+                0
+            } else if err.to_string() == t("cancelled") {
                 eprintln!("{}", t("cancelled"));
                 130
             } else {

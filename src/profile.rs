@@ -157,6 +157,50 @@ pub fn identifier(v: &str) -> bool {
         && v.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
+pub fn validate_name(value: &str) -> Result<()> {
+    ensure!(
+        !value.trim().is_empty() && !value.contains(['<', '>']),
+        "{}",
+        t("bad_name")
+    );
+    Ok(())
+}
+
+pub fn validate_email(value: &str) -> Result<()> {
+    ensure!(
+        value
+            .split_once('@')
+            .is_some_and(|(a, b)| !a.is_empty() && !b.is_empty() && !b.contains('@'))
+            && !value.contains(['<', '>'])
+            && !value.contains(char::is_whitespace),
+        "{}",
+        t("bad_email")
+    );
+    Ok(())
+}
+
+pub fn validate_account(value: &str) -> Result<()> {
+    ensure!(
+        !value.is_empty()
+            && !value.contains([':', '/', '\\', '?', '#'])
+            && !value.contains(char::is_whitespace),
+        "{}",
+        t("bad_login")
+    );
+    Ok(())
+}
+
+pub fn check_key_file(path: &Path) -> Result<()> {
+    ensure!(
+        !path.to_string_lossy().to_lowercase().ends_with(".pub")
+            && path.is_file()
+            && fs::File::open(path).is_ok(),
+        "{}",
+        t("bad_key")
+    );
+    Ok(())
+}
+
 impl Profile {
     pub fn login_name(&self) -> &str {
         if self.mode == "browser" && self.provider == "gitlab" {
@@ -185,14 +229,7 @@ impl Profile {
             .join(format!("{}.json", self.id))
     }
     pub fn check_key(&self) -> Result<()> {
-        ensure!(
-            !self.key.to_lowercase().ends_with(".pub")
-                && Path::new(&self.key).is_file()
-                && fs::File::open(&self.key).is_ok(),
-            "{}",
-            t("bad_key")
-        );
-        Ok(())
+        check_key_file(Path::new(&self.key))
     }
     pub fn pending(&self) -> bool {
         self.discovery.is_some()
@@ -286,27 +323,9 @@ impl Profile {
         if self.pending() {
             return Ok(());
         }
-        ensure!(
-            !self.name.trim().is_empty() && !self.name.contains(['<', '>']),
-            "{}",
-            t("bad_name")
-        );
-        ensure!(
-            self.email
-                .split_once('@')
-                .is_some_and(|(a, b)| !a.is_empty() && !b.is_empty() && !b.contains('@'))
-                && !self.email.contains(['<', '>'])
-                && !self.email.contains(char::is_whitespace),
-            "{}",
-            t("bad_email")
-        );
-        ensure!(
-            !self.account.is_empty()
-                && !self.account.contains([':', '/', '\\', '?', '#'])
-                && !self.account.contains(char::is_whitespace),
-            "{}",
-            t("bad_login")
-        );
+        validate_name(&self.name)?;
+        validate_email(&self.email)?;
+        validate_account(&self.account)?;
         Ok(())
     }
 }
@@ -345,19 +364,28 @@ impl Accounts {
         db.original = original;
         Ok(db)
     }
-    pub fn get(&self, id: u64) -> Result<&Profile> {
-        self.profiles
-            .iter()
-            .find(|p| p.id == id)
+    // 用户输入的是当前列表的行号。持久化 ID 仅供 Git 绑定、凭证和缓存使用。
+    pub fn by_number(&self, number: usize) -> Result<&Profile> {
+        number
+            .checked_sub(1)
+            .and_then(|index| self.profiles.get(index))
             .ok_or_else(|| anyhow!("{}", t("unknown_id")))
+    }
+    pub fn number_of(&self, id: u64) -> Option<usize> {
+        self.profiles.iter().position(|p| p.id == id).map(|i| i + 1)
     }
     pub fn change(&mut self, mutate: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
         let path = config_dir().join("accounts.json");
+        let mut written = Vec::new();
         locked(&path, |tmp| {
             ensure!(read(&path)? == self.original, "{}", t("profiles_changed"));
             mutate(self)?;
-            fs::write(tmp, serde_json::to_vec_pretty(self)?)?;
+            written = serde_json::to_vec_pretty(self)?;
+            fs::write(tmp, &written)?;
             Ok(())
-        })
+        })?;
+        // 列表中可以连续编辑。只有原子替换成功后，才更新下次并发检查的基准。
+        self.original = Some(written);
+        Ok(())
     }
 }

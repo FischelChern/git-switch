@@ -25,6 +25,12 @@ The CLI starts in Simplified Chinese. Choose your language once. All help forms 
 
 `↑↓ or number  Enter Confirm  ⌫ / Del Edit  Esc Back`
 
+In `gits -l`, use ↑↓ or type an account number. Press `Enter` for details, `U` to edit, or `Esc` to go back. The same account stays selected after editing. When adding or editing an account, `Esc` goes back one step and `Ctrl+C` quits the wizard. If you leave a password or token field, enter the secret again when you return.
+
+`U` and `D` work only in the account list. Press `D` to review what will be removed. Type `y` and press Enter to delete. Press Enter without typing, `N`, or `Esc` to keep the account.
+
+After you delete an account, the list is renumbered from 1 with no gaps. All commands use the current numbers in `gits -l`. Existing repository bindings stay intact. A hard-coded number in a script may point to a different account.
+
 Select the platform and, where offered, hosted or self-hosted. Only a custom server needs an address. Browser login starts before the commit prompts. Confirm the suggested author name and email, or enter a missing email. Esc cancels authorization. It times out after five minutes.
 
 ```sh

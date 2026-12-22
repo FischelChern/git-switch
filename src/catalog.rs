@@ -481,14 +481,14 @@ pub fn refresh(p: &Profile, org: &str, port: Option<u16>, once: bool) -> Result<
     })?;
     Ok(entries.into_iter().map(|(_, info)| info).collect())
 }
-pub fn lookup(p: &Profile, number: usize) -> Result<String> {
-    let missing = || anyhow!(tr!("list_first", p.id));
+pub fn lookup(p: &Profile, account_number: usize, number: usize) -> Result<String> {
+    let missing = || anyhow!(tr!("list_first", account_number));
     let data: Value = serde_json::from_slice(&fs::read(p.cache()).map_err(|_| missing())?)
         .map_err(|_| missing())?;
     ensure!(
         data["profile"] == auth::namespace(p),
         "{}",
-        tr!("list_first", p.id)
+        tr!("list_first", account_number)
     );
     let rows = data["rows"].as_array().ok_or_else(missing)?;
     ensure!(number > 0 && number <= rows.len(), "{}", t("repo_number"));

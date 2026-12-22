@@ -1,4 +1,4 @@
-use crate::{i18n::t, line};
+use crate::{i18n::t, input, line};
 use anyhow::{anyhow, Result};
 use crossterm::{
     cursor::{Hide, MoveToColumn, MoveUp, Show},
@@ -18,28 +18,41 @@ pub fn raw() -> Result<RawMode> {
 impl Drop for RawMode {
     fn drop(&mut self) {
         let _ = terminal::disable_raw_mode();
-        let _ = execute!(io::stdout(), SetAttribute(Attribute::Reset), Show);
+        if io::stdout().is_terminal() {
+            let _ = execute!(io::stdout(), SetAttribute(Attribute::Reset), Show);
+        }
     }
 }
 pub fn interactive() -> bool {
     io::stdin().is_terminal() && io::stdout().is_terminal()
 }
 
-struct Selection<'a> {
-    ids: &'a [u64],
+struct Selection {
+    len: usize,
     index: usize,
     input: String,
     invalid: bool,
 }
-impl Selection<'_> {
+#[derive(Debug, PartialEq)]
+pub enum Action {
+    Back,
+    Open(usize),
+    Edit(usize),
+    Delete(usize),
+}
+
+impl Selection {
     fn position(&self) -> Option<usize> {
         if self.input.is_empty() {
             return Some(self.index);
         }
-        let n = self.input.parse::<u64>().ok()?;
-        self.ids.iter().position(|id| *id == n)
+        self.input
+            .parse::<usize>()
+            .ok()?
+            .checked_sub(1)
+            .filter(|&index| index < self.len)
     }
-    // 数字只更新输入缓冲区。唯一提交选择的按键是 Enter。
+    // 数字只更新输入缓冲区。回车打开，账号列表另外支持修改和删除。
     fn key(&mut self, code: KeyCode) -> Option<usize> {
         self.invalid = false;
         match code {
@@ -53,7 +66,7 @@ impl Selection<'_> {
             }
             KeyCode::Up | KeyCode::Down => {
                 let pos = self.position().unwrap_or(self.index);
-                let size = self.ids.len();
+                let size = self.len;
                 self.index = if code == KeyCode::Up {
                     (pos + size - 1) % size
                 } else {
@@ -69,9 +82,26 @@ impl Selection<'_> {
         }
         None
     }
+
+    fn action(&mut self, code: KeyCode, editable: bool) -> Option<Action> {
+        if editable && matches!(code, KeyCode::Char('u' | 'U' | 'd' | 'D')) {
+            let Some(index) = self.position() else {
+                self.invalid = true;
+                return None;
+            };
+            return Some(match code {
+                KeyCode::Char('d' | 'D') => Action::Delete(index),
+                _ => Action::Edit(index),
+            });
+        }
+        self.key(code).map(|n| match n {
+            0 => Action::Back,
+            n => Action::Open(n - 1),
+        })
+    }
 }
 
-fn fit(value: &str, cols: usize) -> String {
+pub(crate) fn fit(value: &str, cols: usize) -> String {
     if value.width() <= cols {
         return value.into();
     }
@@ -88,7 +118,7 @@ fn fit(value: &str, cols: usize) -> String {
     text
 }
 
-fn draw(items: &[String], sel: &Selection<'_>, previous: u16) -> Result<u16> {
+fn draw(items: &[String], sel: &Selection, previous: u16, editable: bool) -> Result<u16> {
     let mut out = io::stdout().lock();
     let (width, height) = terminal::size().unwrap_or((100, 24));
     let cols = if width < 8 { 100 } else { width as usize - 1 };
@@ -116,7 +146,7 @@ fn draw(items: &[String], sel: &Selection<'_>, previous: u16) -> Result<u16> {
         let label = format!(
             " {} {:>2}. {} ",
             if active { "›" } else { " " },
-            sel.ids[index],
+            index + 1,
             title
         );
         write!(out, "{}", fit(&label, cols))?;
@@ -128,7 +158,13 @@ fn draw(items: &[String], sel: &Selection<'_>, previous: u16) -> Result<u16> {
     } else {
         String::new()
     };
-    let hint = t(if sel.invalid { "menu_number" } else { "keys" });
+    let hint = t(if sel.invalid {
+        "menu_number"
+    } else if editable {
+        "account_keys"
+    } else {
+        "keys"
+    });
     write!(
         out,
         "{}",
@@ -139,66 +175,94 @@ fn draw(items: &[String], sel: &Selection<'_>, previous: u16) -> Result<u16> {
 }
 
 pub fn choose(items: &[String], initial: usize) -> Result<usize> {
-    let ids: Vec<u64> = (1..=items.len() as u64).collect();
-    numbered(items, &ids, initial)
-}
-// 返回从 1 开始的行号。账号编号有空缺时，显示、输入仍使用原账号编号。
-pub fn numbered(items: &[String], ids: &[u64], initial: usize) -> Result<usize> {
     if items.is_empty() {
         return Ok(0);
     }
     if !interactive() {
         for (i, title) in items.iter().enumerate() {
-            println!("  {:>2}. {title}", ids[i]);
+            println!("  {:>2}. {title}", i + 1);
         }
         println!("   0. {}", t("back"));
         let input = line("")?;
         if input.is_empty() || input == "0" {
             return Ok(0);
         }
-        let n = input
-            .parse::<u64>()
-            .map_err(|_| anyhow!("{}", t("menu_number")))?;
-        let index = ids
-            .iter()
-            .position(|v| *v == n)
-            .ok_or_else(|| anyhow!("{}", t("menu_number")))?;
-        return Ok(index + 1);
+        return input
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=items.len()).contains(n))
+            .ok_or_else(|| anyhow!("{}", t("menu_number")));
     }
+    Ok(match select(items, initial, false)? {
+        Action::Open(index) => index + 1,
+        Action::Back => 0,
+        Action::Edit(_) | Action::Delete(_) => unreachable!(),
+    })
+}
+
+pub fn select(items: &[String], initial: usize, editable: bool) -> Result<Action> {
     let _guard = raw()?;
     execute!(io::stdout(), Hide)?;
     let mut sel = Selection {
-        ids,
+        len: items.len(),
         index: initial,
         input: String::new(),
         invalid: false,
     };
-    let mut lines = draw(items, &sel, 0)?;
+    let mut lines = draw(items, &sel, 0, editable)?;
     let choice = loop {
         match event::read()? {
             Event::Key(key) if key.kind != KeyEventKind::Release => {
-                if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
-                    execute!(io::stdout(), MoveToColumn(0), Clear(ClearType::CurrentLine))?;
-                    anyhow::bail!("{}", t("cancelled"))
+                if key.code == KeyCode::Esc {
+                    break Action::Back;
                 }
-                if let Some(n) = sel.key(key.code) {
+                if let Err(err) = input::navigation(key) {
+                    execute!(io::stdout(), MoveToColumn(0), Clear(ClearType::CurrentLine))?;
+                    return Err(err);
+                }
+                if key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                {
+                    continue;
+                }
+                if let Some(n) = sel.action(key.code, editable) {
                     break n;
                 }
             }
             Event::Resize(_, _) => {}
             _ => continue,
         }
-        lines = draw(items, &sel, lines)?;
+        lines = draw(items, &sel, lines, editable)?;
     };
     execute!(io::stdout(), MoveToColumn(0), Clear(ClearType::CurrentLine))?;
     Ok(choice)
 }
 
+pub fn show_detail(load: impl FnOnce() -> Vec<String>) -> Result<()> {
+    let _guard = raw()?;
+    for line in load() {
+        println!("{line}\r");
+    }
+    println!("{}\r", t("detail_keys"));
+    loop {
+        if let Event::Key(key) = event::read()? {
+            if key.kind == KeyEventKind::Release {
+                continue;
+            }
+            match key.code {
+                KeyCode::Esc | KeyCode::Enter => return Ok(()),
+                _ => input::navigation(key)?,
+            }
+        }
+    }
+}
+
 #[test]
-fn edit_digits_before_confirming_and_navigate_sparse_ids() {
+fn edit_digits_before_confirming_and_scope_list_shortcuts() {
     use KeyCode::*;
     let mut sel = Selection {
-        ids: &[1, 4, 10, 12],
+        len: 12,
         index: 0,
         input: String::new(),
         invalid: false,
@@ -213,11 +277,25 @@ fn edit_digits_before_confirming_and_navigate_sparse_ids() {
     ] {
         assert_eq!(sel.key(key), None);
     }
-    assert_eq!(sel.key(Enter), Some(4));
+    assert_eq!(sel.key(Enter), Some(12));
     assert_eq!(sel.key(Down), None);
     assert_eq!(sel.key(Enter), Some(1));
-    assert_eq!(sel.key(Char('2')), None);
+    assert_eq!(sel.key(Char('0')), None);
+    assert_eq!(sel.key(Char('1')), None);
+    sel.key(Char('9'));
     assert_eq!(sel.key(Enter), None);
     assert!(sel.invalid);
     assert_eq!(sel.key(Esc), Some(0));
+    assert_eq!(sel.action(Char('u'), true), None);
+    assert!(sel.invalid);
+    assert_eq!(sel.action(Char('d'), true), None);
+    assert!(sel.invalid);
+    sel.key(Backspace);
+    sel.key(Char('0'));
+    assert_eq!(sel.action(Char('u'), false), None);
+    assert_eq!(sel.action(Char('u'), true), Some(Action::Edit(9)));
+    assert_eq!(sel.action(Char('U'), true), Some(Action::Edit(9)));
+    assert_eq!(sel.action(Char('d'), false), None);
+    assert_eq!(sel.action(Char('D'), true), Some(Action::Delete(9)));
+    assert_eq!(sel.action(Enter, true), Some(Action::Open(9)));
 }

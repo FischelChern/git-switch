@@ -148,7 +148,16 @@ exit $LASTEXITCODE"#;
 }
 fn uninstall() -> Result<bool> {
     println!("{}", t("uninstall_note"));
-    let n = menu::choose(&[t("keep").into(), t("purge").into()], 0)?;
+    let mut initial = 0;
+    loop {
+        let n = menu::choose(&[t("keep").into(), t("purge").into()], initial)?;
+        match confirm_uninstall(n) {
+            Err(err) if err.is::<crate::input::Back>() => initial = n - 1,
+            result => return result,
+        }
+    }
+}
+fn confirm_uninstall(n: usize) -> Result<bool> {
     if n == 0 {
         return Ok(false);
     }
@@ -366,10 +375,13 @@ pub fn run(args: &[String]) -> Result<()> {
             ];
             let done = match menu::choose(&options, 0)? {
                 1 => language(None)?,
-                2 => {
-                    update()?;
-                    true
-                }
+                2 => match update() {
+                    Err(err) if err.is::<crate::input::Back>() => false,
+                    result => {
+                        result?;
+                        true
+                    }
+                },
                 3 => uninstall()?,
                 _ => true,
             };

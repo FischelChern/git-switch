@@ -25,6 +25,12 @@ L’interface démarre en chinois simplifié. Votre choix de langue est enregist
 
 `↑↓ ou numéro  Entrée Valider  ⌫ / Del Modifier  Esc Retour`
 
+Dans `gits -l`, choisissez un compte avec ↑↓ ou son numéro. Appuyez sur `Entrée` pour voir les détails, `U` pour modifier et `Échap` pour revenir. Le compte reste sélectionné après modification. Pendant l’ajout ou la modification, `Échap` revient à l’étape précédente et `Ctrl+C` quitte l’assistant. Saisissez à nouveau le mot de passe ou le jeton si vous revenez à ce champ.
+
+`U` et `D` fonctionnent uniquement dans la liste des comptes. Appuyez sur `D` pour vérifier les éléments à supprimer. Tapez `y` et validez avec Entrée pour supprimer. Entrée sans saisie, `N` ou `Échap` conservent le compte.
+
+Après une suppression, les comptes sont renumérotés à partir de 1. Toutes les commandes utilisent les numéros actuels de `gits -l`. Les associations des dépôts restent inchangées. Un numéro fixe dans un script peut désigner un autre compte.
+
 Sélectionnez la plateforme puis le type d’hébergement si proposé. Seul un serveur personnalisé nécessite une adresse. Après autorisation dans le navigateur, confirmez le nom et l’adresse de commit ou complétez l’adresse manquante. Échap annule l’autorisation, avec un délai maximal de cinq minutes.
 
 ```sh

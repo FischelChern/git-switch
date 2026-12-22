@@ -184,21 +184,18 @@ fn helper(p: &Profile) -> Result<String> {
 
 fn secret() -> Result<Secret> {
     ensure!(io::stdin().is_terminal(), "{}", t("need_terminal"));
-    let input = Zeroizing::new(
-        rpassword::prompt_password(format!("{} > ", t("hidden")))
-            .map_err(|_| anyhow!("{}", t("need_terminal")))?,
-    );
-    ensure!(
-        !input.is_empty() && !input.contains(['\0', '\n', '\r']),
-        "{}",
-        t("bad_secret")
-    );
-    Ok(input)
+    loop {
+        let input = crate::input::read(t("hidden"), true)?;
+        if !input.is_empty() && !input.contains(['\0', '\n', '\r']) {
+            return Ok(input);
+        }
+        eprintln!("{}", t("bad_secret"));
+    }
 }
 
 // 必须在出错或取消时结束本次子进程。不要中止同一终端里的其他 Git 操作。
 fn wait(child: &mut Child, browser: bool) -> Result<ExitStatus> {
-    use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+    use crossterm::event::{self, Event, KeyEventKind};
     let interactive = browser && io::stdin().is_terminal();
     let _terminal = if interactive {
         Some(crate::menu::raw()?)
@@ -218,12 +215,8 @@ fn wait(child: &mut Child, browser: bool) -> Result<ExitStatus> {
         }
         if event::poll(delay)? {
             if let Event::Key(key) = event::read()? {
-                if key.kind != KeyEventKind::Release
-                    && (key.code == KeyCode::Esc
-                        || (key.code == KeyCode::Char('c')
-                            && key.modifiers.contains(KeyModifiers::CONTROL)))
-                {
-                    anyhow::bail!("{}", t("cancelled"))
+                if key.kind != KeyEventKind::Release {
+                    crate::input::navigation(key)?;
                 }
             }
         }

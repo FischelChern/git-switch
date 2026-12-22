@@ -6,6 +6,10 @@ use std::{
 };
 use tempfile::TempDir;
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "cli/terminal.rs"]
+mod terminal;
+
 const GITS: &str = env!("CARGO_BIN_EXE_gits");
 const FULL: &str = env!("CARGO_BIN_EXE_git-switch");
 
@@ -123,6 +127,7 @@ fn both_commands_and_help_in_ten_languages() {
         s.cli(&["-s", "language", language]);
         let output = s.cli(&["help"]);
         assert!(output.contains("gits -g 3"));
+        assert!(output.contains("  U ") && output.contains("  D "));
         for exe in [GITS, FULL] {
             for flag in ["-h", "--help", "help"] {
                 assert_eq!(s.invoke(exe, &[flag], "", true), output);
@@ -174,8 +179,53 @@ fn wizard_shortcuts_stable_ids_and_columns() {
     assert!(!s.cli(&["-l"]).contains("小李"));
     assert!(s.cli(&["-l"]).contains("Bob"));
     s.invoke(GITS, &["-d2"], "n\n", false);
-    s.cli(&["-d", "3", "-y"]);
+    s.fail(&["-d", "3", "-y"]);
+    s.cli(&["-d", "2", "-y"]);
     assert!(s.cli(&["list"]).contains("个人"));
+}
+
+#[test]
+fn compact_numbers_keep_stable_git_bindings_and_do_not_reuse_ids() {
+    let s = Sandbox::new();
+    for name in ["alice", "bob", "carol"] {
+        s.add(name);
+    }
+    s.repo("https://github.com/org/demo.git");
+    s.cli(&["-g", "3"]);
+    s.cli(&["3"]);
+    let local = s.git(&["config", "--local", "git-switch.state"]);
+    let global = s.git(&["config", "--global", "git-switch.state"]);
+    s.cli(&["-d2", "-y"]);
+    assert_eq!(s.git(&["config", "--local", "git-switch.state"]), local);
+    assert_eq!(s.git(&["config", "--global", "git-switch.state"]), global);
+    assert!(s.cli(&["current"]).contains("2  carol"));
+    assert!(s.cli(&["-g", "current"]).contains("2  carol"));
+    let list = s.cli(&["list"]);
+    assert!(list
+        .lines()
+        .any(|row| row.starts_with('2') && row.contains("carol")));
+    assert!(!list.contains("bob"));
+    s.fail(&["3"]);
+    s.cli(&["-u2", "--note", "updated"]);
+    let detail = s.cli(&["-l", "2"]);
+    assert!(detail.contains("#2") && detail.contains("updated") && detail.contains("carol"));
+    assert!(s.fail(&["2", "-r", "-c", "1"]).contains("gits 2 repo list"));
+    s.cli(&["-g", "2"]);
+    s.cli(&["2"]);
+    assert_eq!(s.git(&["config", "--local", "user.name"]), "carol");
+    assert_eq!(s.git(&["config", "--global", "user.name"]), "carol");
+    s.cli(&["-d2", "-y"]);
+    s.add("dave");
+    assert!(s.cli(&["current"]).contains("—  carol"));
+    assert!(s.cli(&["-g", "current"]).contains("—  carol"));
+    assert!(s.cli(&["-l", "2"]).contains("dave"));
+    let data: serde_json::Value =
+        serde_json::from_slice(&fs::read(s.dir().join("git-switch/accounts.json")).unwrap())
+            .unwrap();
+    assert_eq!(data["profiles"][1]["id"], 4);
+    assert_eq!(data["next_id"], 5);
+    s.cli(&["2"]);
+    assert!(s.cli(&["current"]).contains("2  dave"));
 }
 #[test]
 fn legacy_profile_local_global_and_reset() {

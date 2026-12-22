@@ -224,10 +224,16 @@ impl Repo {
     pub fn show(&self) -> Result<()> {
         println!("{}", t(if self.global { "global" } else { "local" }));
         if let Some(s) = &self.state {
+            // 已删除的账号可能仍有本地绑定，不能将旧 ID 误显示为另一账号的新编号。
+            let number =
+                s.id.parse()
+                    .ok()
+                    .and_then(|id| profile::Accounts::load().ok()?.number_of(id))
+                    .map_or_else(|| "—".to_owned(), |number| number.to_string());
             println!(
                 "{}  {}  {} @ {}  {}  {}",
                 t("binding"),
-                s.id,
+                number,
                 s.account,
                 s.host,
                 s.mode,

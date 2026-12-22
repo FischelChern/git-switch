@@ -25,6 +25,12 @@ O idioma inicial é chinês simplificado. A preferência fica guardada e aplica-
 
 `↑↓ ou número  Enter Confirmar  ⌫ / Del Editar  Esc Voltar`
 
+Em `gits -l`, selecione a conta com ↑↓ ou pelo número. Prima `Enter` para ver os detalhes, `U` para editar e `Esc` para voltar. A conta continua selecionada após a edição. Ao adicionar ou editar uma conta, `Esc` volta ao passo anterior e `Ctrl+C` sai do assistente. Ao voltar ao campo da palavra-passe ou do token, introduza o valor novamente.
+
+`U` e `D` funcionam apenas na lista de contas. Prima `D` para verificar o que será removido. Digite `y` e prima Enter para excluir. Prima Enter sem escrever nada, `N` ou `Esc` para manter a conta.
+
+Após uma exclusão, as contas são renumeradas a partir de 1. Todos os comandos usam os números atuais de `gits -l`. Os repositórios mantêm as associações existentes. Um número fixo num script pode passar a apontar para outra conta.
+
 Escolha a plataforma e o tipo de alojamento quando disponível. Só é preciso indicar o endereço para servidores próprios. Após a autorização no navegador, confirme o nome e o email do commit ou preencha o email em falta. Esc cancela a autorização. O limite é de cinco minutos.
 
 ```sh

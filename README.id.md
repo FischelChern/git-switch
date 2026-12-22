@@ -25,6 +25,12 @@ Bahasa awal adalah Mandarin sederhana. Pilihan bahasa disimpan dan berlaku untuk
 
 `↑↓ atau angka  Enter Pilih  ⌫ / Del Edit  Esc Kembali`
 
+Di `gits -l`, pilih akun dengan ↑↓ atau ketik nomornya. Tekan `Enter` untuk melihat detail, `U` untuk mengubah, atau `Esc` untuk kembali. Akun tetap dipilih setelah diubah. Saat menambah atau mengubah akun, `Esc` kembali satu langkah dan `Ctrl+C` keluar dari panduan. Masukkan ulang kata sandi atau token jika Anda kembali ke kolom tersebut.
+
+`U` dan `D` hanya berfungsi di daftar akun. Tekan `D` untuk melihat data yang akan dihapus. Ketik `y` lalu tekan Enter untuk menghapus. Tekan Enter tanpa mengetik, `N`, atau `Esc` untuk mempertahankan akun.
+
+Setelah penghapusan, akun diberi nomor ulang mulai dari 1. Semua perintah memakai nomor terbaru di `gits -l`. Kaitan repositori yang sudah ada tetap sama. Nomor tetap dalam skrip bisa merujuk ke akun lain.
+
 Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
 
 ```sh
