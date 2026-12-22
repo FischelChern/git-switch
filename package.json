@@ -1,0 +1,20 @@
+{
+  "name": "@fischelchern/git-switch",
+  "version": "1.1.0",
+  "description": "Per-repository Git accounts, credentials and numbered clones",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FischelChern/git-switch.git"
+  },
+  "engines": { "node": ">=18" },
+  "bin": {
+    "git-switch": "bin/git-switch.cjs",
+    "gits": "bin/git-switch.cjs"
+  },
+  "scripts": {
+    "postinstall": "node bin/install.cjs",
+    "test": "node --test tests/npm.test.cjs"
+  },
+  "files": ["bin/*.cjs", "README*.md", "LICENSE"]
+}

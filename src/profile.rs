@@ -1,0 +1,297 @@
+use crate::i18n::t;
+use anyhow::{anyhow, ensure, Result};
+use serde::{Deserialize, Serialize};
+use std::{
+    env,
+    fs::{self, OpenOptions},
+    io::ErrorKind,
+    path::{Path, PathBuf},
+};
+
+pub const PLATFORMS: [(&str, &str, &str); 11] = [
+    ("github", "GitHub", "github.com"),
+    ("gitee", "Gitee", "gitee.com"),
+    ("gitea", "Gitea", "gitea.com"),
+    ("gitlab", "GitLab", "gitlab.com"),
+    ("bitbucket", "Bitbucket", "bitbucket.org"),
+    ("gitblit", "Gitblit", ""),
+    ("sourceforge", "SourceForge", "git.code.sf.net"),
+    ("azure", "Azure DevOps", "dev.azure.com"),
+    ("gitcode", "GitCode", "gitcode.com"),
+    ("forgejo", "Forgejo", "codeberg.org"),
+    ("custom", "", ""),
+];
+pub const MODES: [(&str, &str); 4] = [
+    ("token", "password"),
+    ("browser", "browser"),
+    ("ssh", "ssh_key"),
+    ("existing", "existing"),
+];
+pub fn browser(provider: &str) -> bool {
+    matches!(provider, "github" | "gitlab" | "azure" | "bitbucket")
+}
+pub fn home() -> PathBuf {
+    env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(env::home_dir)
+        .expect("HOME")
+}
+pub fn config_dir() -> PathBuf {
+    env::var_os(if cfg!(windows) {
+        "APPDATA"
+    } else {
+        "XDG_CONFIG_HOME"
+    })
+    .filter(|v| !v.is_empty())
+    .map(PathBuf::from)
+    .unwrap_or_else(|| {
+        home().join(if cfg!(windows) {
+            "AppData/Roaming"
+        } else {
+            ".config"
+        })
+    })
+    .join("git-switch")
+}
+pub fn expand(path: &str) -> PathBuf {
+    if let Some(tail) = path.strip_prefix("~/") {
+        home().join(tail)
+    } else {
+        PathBuf::from(path)
+    }
+}
+pub fn remove(path: &Path) -> Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+pub fn read(path: &Path) -> Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(data) => Ok(Some(data)),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+// 与 Git 一样，独占同目录 .lock 文件，校验完成后再整体替换。
+pub fn locked(path: &Path, edit: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".lock");
+    let tmp = PathBuf::from(name);
+    let mut dir = fs::DirBuilder::new();
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+        dir.mode(0o700);
+        options.mode(0o600);
+    }
+    dir.recursive(true).create(path.parent().unwrap())?;
+    options
+        .create_new(true)
+        .write(true)
+        .open(&tmp)
+        .map_err(|err| {
+            if err.kind() == ErrorKind::AlreadyExists {
+                anyhow!(tr!("busy", tmp.display()))
+            } else {
+                err.into()
+            }
+        })?;
+    let result = edit(&tmp).and_then(|_| Ok(fs::rename(&tmp, path)?));
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Profile {
+    pub id: u64,
+    pub name: String,
+    pub email: String,
+    pub account: String,
+    pub note: String,
+    pub mode: String,
+    pub host: String,
+    pub protocol: String,
+    #[serde(default)]
+    pub key: String,
+    #[serde(default = "git_user")]
+    pub ssh_user: String,
+    #[serde(default = "custom")]
+    pub provider: String,
+    #[serde(default)]
+    pub org: String,
+}
+fn git_user() -> String {
+    "git".into()
+}
+fn custom() -> String {
+    "custom".into()
+}
+pub fn identifier(v: &str) -> bool {
+    !v.is_empty()
+        && !v.starts_with('-')
+        && !matches!(v, "." | "..")
+        && v.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+}
+impl Profile {
+    pub fn login_name(&self) -> &str {
+        if self.mode == "browser" && self.provider == "gitlab" {
+            "oauth2"
+        } else {
+            &self.account
+        }
+    }
+    pub fn url(&self) -> String {
+        format!("{}://{}", self.protocol, self.host)
+    }
+    pub fn managed(&self) -> bool {
+        matches!(self.mode.as_str(), "token" | "browser")
+    }
+    pub fn cache(&self) -> PathBuf {
+        config_dir()
+            .join("repositories")
+            .join(format!("{}.json", self.id))
+    }
+    pub fn check_key(&self) -> Result<()> {
+        ensure!(
+            !self.key.to_lowercase().ends_with(".pub")
+                && Path::new(&self.key).is_file()
+                && fs::File::open(&self.key).is_ok(),
+            "{}",
+            t("bad_key")
+        );
+        Ok(())
+    }
+    pub fn validate_connection(&self) -> Result<()> {
+        ensure!(self.id > 0, "{}", t("bad_id"));
+        for field in [
+            &self.name,
+            &self.email,
+            &self.account,
+            &self.note,
+            &self.mode,
+            &self.host,
+            &self.protocol,
+            &self.key,
+            &self.ssh_user,
+            &self.provider,
+            &self.org,
+        ] {
+            ensure!(
+                field.len() <= 8192 && !field.chars().any(char::is_control),
+                "{}",
+                t("bad_field")
+            );
+        }
+        ensure!(MODES.iter().any(|m| m.0 == self.mode), "{}", t("bad_mode"));
+        ensure!(
+            PLATFORMS.iter().any(|p| p.0 == self.provider),
+            "{}",
+            t("bad_provider")
+        );
+        let (protocol, host) = crate::remote::endpoint(&self.url(), &self.mode)?;
+        ensure!(
+            host == self.host && protocol == self.protocol,
+            "{}",
+            t("bad_host")
+        );
+        if self.mode == "ssh" {
+            ensure!(identifier(&self.ssh_user), "{}", t("bad_ssh_user"));
+            ensure!(
+                Path::new(&self.key).is_absolute() && !self.key.contains(['%', '$']),
+                "{}",
+                t("bad_key")
+            );
+        }
+        if self.mode == "browser" {
+            ensure!(browser(&self.provider), "{}", t("no_browser"));
+            if self.provider == "azure" {
+                ensure!(identifier(&self.org), "{}", t("need_org"));
+            }
+        }
+        Ok(())
+    }
+    pub fn validate(&self) -> Result<()> {
+        self.validate_connection()?;
+        ensure!(
+            !self.name.trim().is_empty() && !self.name.contains(['<', '>']),
+            "{}",
+            t("bad_name")
+        );
+        ensure!(
+            self.email
+                .split_once('@')
+                .is_some_and(|(a, b)| !a.is_empty() && !b.is_empty() && !b.contains('@'))
+                && !self.email.contains(['<', '>'])
+                && !self.email.contains(char::is_whitespace),
+            "{}",
+            t("bad_email")
+        );
+        ensure!(
+            !self.account.is_empty()
+                && !self.account.contains([':', '/', '\\', '?', '#'])
+                && !self.account.contains(char::is_whitespace),
+            "{}",
+            t("bad_login")
+        );
+        Ok(())
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct Accounts {
+    pub next_id: u64,
+    pub profiles: Vec<Profile>,
+    #[serde(skip)]
+    original: Option<Vec<u8>>,
+}
+impl Accounts {
+    pub fn load() -> Result<Self> {
+        let path = config_dir().join("accounts.json");
+        let original = read(&path)?;
+        let Some(bytes) = &original else {
+            return Ok(Self {
+                next_id: 1,
+                profiles: vec![],
+                original: None,
+            });
+        };
+        let invalid = || anyhow!(tr!("bad_profiles", path.display()));
+        let mut db: Self = serde_json::from_slice(bytes).map_err(|_| invalid())?;
+        db.profiles.sort_by_key(|p| p.id);
+        let mut last = 0;
+        for p in &db.profiles {
+            if p.id <= last || p.validate().is_err() {
+                return Err(invalid());
+            }
+            last = p.id;
+        }
+        if db.next_id <= last {
+            return Err(invalid());
+        }
+        db.original = original;
+        Ok(db)
+    }
+    pub fn get(&self, id: u64) -> Result<&Profile> {
+        self.profiles
+            .iter()
+            .find(|p| p.id == id)
+            .ok_or_else(|| anyhow!("{}", t("unknown_id")))
+    }
+    pub fn change(&mut self, mutate: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
+        let path = config_dir().join("accounts.json");
+        locked(&path, |tmp| {
+            ensure!(read(&path)? == self.original, "{}", t("profiles_changed"));
+            mutate(self)?;
+            fs::write(tmp, serde_json::to_vec_pretty(self)?)?;
+            Ok(())
+        })
+    }
+}

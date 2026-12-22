@@ -1,0 +1,28 @@
+[package]
+name = "git-switch"
+version = "1.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Per-repository Git identity and authentication profiles"
+repository = "https://github.com/FischelChern/git-switch"
+default-run = "git-switch"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+crossterm = "0.29"
+percent-encoding = "2"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots", "json"] }
+rpassword = "7"
+self-replace = "1"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+unicode-width = "0.2"
+url = "2"
+zeroize = "1"
+
+[profile.release]
+strip = true

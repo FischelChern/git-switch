@@ -1,0 +1,405 @@
+use std::{
+    env, fs,
+    io::Write,
+    path::Path,
+    process::{Command, Stdio},
+};
+use tempfile::TempDir;
+
+const GITS: &str = env!("CARGO_BIN_EXE_gits");
+const FULL: &str = env!("CARGO_BIN_EXE_git-switch");
+
+struct Sandbox(TempDir);
+impl Sandbox {
+    fn new() -> Self {
+        Self(tempfile::tempdir().unwrap())
+    }
+    fn dir(&self) -> &Path {
+        self.0.path()
+    }
+    fn command(&self, tool: &str) -> Command {
+        let mut command = Command::new(tool);
+        for (key, _) in env::vars_os() {
+            let name = key.to_string_lossy();
+            if name.starts_with("GIT_") || name.starts_with("GCM_") {
+                command.env_remove(key);
+            }
+        }
+        let path = env::join_paths(
+            std::iter::once(self.dir().to_path_buf())
+                .chain(env::split_paths(&env::var_os("PATH").unwrap())),
+        )
+        .unwrap();
+        command
+            .current_dir(self.dir())
+            .env("PATH", path)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", self.dir().join(".gitconfig"))
+            .env("GIT_TERMINAL_PROMPT", "0");
+        for key in ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"] {
+            command.env(key, self.dir());
+        }
+        command
+    }
+    fn invoke(&self, tool: &str, args: &[&str], input: &str, success: bool) -> String {
+        let mut child = self
+            .command(tool)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(out.status.success(), success, "{tool} {args:?} {text}");
+        text.trim().to_string()
+    }
+    fn cli(&self, args: &[&str]) -> String {
+        self.invoke(GITS, args, "", true)
+    }
+    fn git(&self, args: &[&str]) -> String {
+        self.invoke("git", args, "", true)
+    }
+    fn fail(&self, args: &[&str]) -> String {
+        self.invoke(GITS, args, "", false)
+    }
+    fn add(&self, account: &str) {
+        self.cli(&[
+            "-a",
+            "--mode",
+            "existing",
+            "--account",
+            account,
+            "--email",
+            &format!("{account}@example.org"),
+        ]);
+    }
+    fn repo(&self, url: &str) {
+        self.git(&["init", "-q"]);
+        self.git(&["remote", "add", "origin", url]);
+    }
+    fn ssh(&self) {
+        let file = self.dir().join("private key's copy");
+        fs::write(&file, "test fixture").unwrap();
+        self.cli(&[
+            "add",
+            "--mode",
+            "ssh",
+            "--account",
+            "alice",
+            "--email",
+            "a@example.org",
+            "--key",
+            file.to_str().unwrap(),
+        ]);
+    }
+    #[cfg(unix)]
+    fn executable(&self, file: &str, script: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let path = self.dir().join(file);
+        fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+}
+
+#[test]
+fn both_commands_and_help_in_ten_languages() {
+    let s = Sandbox::new();
+    let mut distinct = std::collections::HashSet::new();
+    for language in [
+        "en", "zh-CN", "zh-TW", "fr", "es", "pt", "hi", "ar", "id", "bn",
+    ] {
+        s.cli(&["-s", "language", language]);
+        let output = s.cli(&["help"]);
+        assert!(output.contains("gits -g 3"));
+        for exe in [GITS, FULL] {
+            for flag in ["-h", "--help", "help"] {
+                assert_eq!(s.invoke(exe, &[flag], "", true), output);
+            }
+        }
+        distinct.insert(output);
+    }
+    assert_eq!(distinct.len(), 10);
+    assert_eq!(s.cli(&["-v"]), s.invoke(FULL, &["--version"], "", true));
+    s.fail(&["setting", "language", "bad"]);
+}
+#[test]
+fn menus_preserve_data_on_cancel() {
+    let s = Sandbox::new();
+    s.add("alice");
+    let menu = s.invoke(GITS, &["-s"], "3\n0\n1\n1\n", true);
+    assert!(menu.contains("1. 语言") && menu.contains("2. 更新") && menu.contains("3. 卸载"));
+    assert!(s.cli(&["-h"]).contains("Settings"));
+    assert!(s
+        .invoke(FULL, &["setting"], "1\n10\n", true)
+        .contains("Indonesia"));
+    assert!(s.cli(&["-l"]).contains("alice"));
+}
+#[test]
+fn wizard_shortcuts_stable_ids_and_columns() {
+    let s = Sandbox::new();
+    s.invoke(
+        GITS,
+        &["add"],
+        "2\n1\n3\nli\n小李\nli@example.org\n公司\n",
+        true,
+    );
+    s.add("bob");
+    let table = s.cli(&["list"]);
+    assert!(table.contains("小李") && table.contains("公司"));
+    assert_eq!(
+        table
+            .lines()
+            .next()
+            .unwrap()
+            .split_whitespace()
+            .collect::<Vec<_>>(),
+        ["编号", "Git", "平台", "用户名", "账号", "备注"]
+    );
+    s.cli(&["-u2", "--note", "个人"]);
+    s.cli(&["-u", "2", "--name", "Bob"]);
+    s.invoke(GITS, &["del"], "1\ny\n", true);
+    s.add("third");
+    assert!(!s.cli(&["-l"]).contains("小李"));
+    assert!(s.cli(&["-l"]).contains("Bob"));
+    s.invoke(GITS, &["-d2"], "n\n", false);
+    s.cli(&["-d", "3", "-y"]);
+    assert!(s.cli(&["list"]).contains("个人"));
+}
+#[test]
+fn legacy_profile_local_global_and_reset() {
+    let s = Sandbox::new();
+    let dir = s.dir().join("git-switch");
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("accounts.json"),r#"{"next_id":2,"profiles":[{"id":1,"name":"Base","account":"base","mode":"existing","email":"b@example.org","note":"","protocol":"https","provider":"github","host":"github.com"}]}"#).unwrap();
+    s.add("local");
+    s.add("third");
+    s.git(&["config", "--global", "user.name", "original"]);
+    s.cli(&["-g", "1"]);
+    s.repo("https://github.com/org/demo.git");
+    s.git(&["config", "user.email", "original@example.org"]);
+    s.cli(&["2"]);
+    s.cli(&["-g", "3"]);
+    assert!(s
+        .git(&["var", "GIT_AUTHOR_IDENT"])
+        .contains("local <local@example.org>"));
+    assert_eq!(
+        s.git(&[
+            "config",
+            "--get-urlmatch",
+            "credential.username",
+            "https://github.com/a"
+        ]),
+        "local"
+    );
+    assert!(s.cli(&["current"]).contains("local"));
+    assert!(s.cli(&["-g", "current"]).contains("third"));
+    s.git(&["config", "custom.untouched", "ok"]);
+    s.cli(&["reset"]);
+    assert_eq!(s.git(&["config", "user.name"]), "third");
+    assert_eq!(s.git(&["config", "user.email"]), "original@example.org");
+    assert_eq!(s.git(&["config", "custom.untouched"]), "ok");
+    s.cli(&["-g", "reset"]);
+    assert_eq!(s.git(&["config", "--global", "user.name"]), "original");
+}
+#[test]
+fn ssh_switch_resets_both_urls() {
+    let s = Sandbox::new();
+    s.add("web");
+    s.ssh();
+    let orig = "https://old@github.com/org/project.git";
+    s.repo(orig);
+    s.git(&[
+        "remote",
+        "set-url",
+        "--push",
+        "origin",
+        "https://github.com/org/other.git",
+    ]);
+    s.cli(&["2", "-y"]);
+    assert_eq!(
+        s.git(&["remote", "get-url", "origin"]),
+        "git@github.com:org/project.git"
+    );
+    assert_eq!(
+        s.git(&["remote", "get-url", "--push", "origin"]),
+        "git@github.com:org/other.git"
+    );
+    s.cli(&["1", "-y"]);
+    assert_eq!(
+        s.git(&["remote", "get-url", "origin"]),
+        "https://github.com/org/project.git"
+    );
+    s.cli(&["reset", "-y"]);
+    assert_eq!(s.git(&["remote", "get-url", "origin"]), orig);
+}
+#[test]
+fn reject_wrong_host_secret_url_and_external_changes() {
+    let s = Sandbox::new();
+    s.add("alice");
+    s.repo("https://gitlab.com/other/demo.git");
+    s.fail(&["1", "-y"]);
+    s.git(&[
+        "remote",
+        "set-url",
+        "origin",
+        "https://u:dummy@github.com/demo.git",
+    ]);
+    assert!(!s.fail(&["1", "-y"]).contains("dummy"));
+    s.git(&[
+        "remote",
+        "set-url",
+        "origin",
+        "https://github.com/team/demo.git",
+    ]);
+    let file = s.dir().join(".git/config");
+    let snapshot = fs::read(&file).unwrap();
+    let lock = s.dir().join(".git/config.lock");
+    fs::write(&lock, "busy").unwrap();
+    s.fail(&["1"]);
+    assert_eq!(fs::read(&file).unwrap(), snapshot);
+    fs::remove_file(lock).unwrap();
+    s.cli(&["1"]);
+    s.git(&["config", "user.name", "manual"]);
+    s.fail(&["reset", "-y"]);
+    assert_eq!(s.git(&["config", "user.name"]), "manual");
+}
+#[test]
+fn invalid_or_missing_repo_cache_never_clones() {
+    let s = Sandbox::new();
+    s.add("bob");
+    assert!(s.fail(&["1", "repo", "clone", "1"]).contains("repo list"));
+    assert_eq!(
+        s.fail(&["1", "-r", "-c", "1"]),
+        s.fail(&["1", "repo", "clone", "1"])
+    );
+    s.fail(&["1", "-r", "--api-port", "443"]);
+}
+#[cfg(unix)]
+#[test]
+fn browser_uses_scoped_mock_gcm_without_persisting_password() {
+    let s = Sandbox::new();
+    s.executable(
+        "git-credential-manager",
+        r#"cat >/dev/null
+echo "$1 $GCM_NAMESPACE $GCM_PROVIDER" >> "$HOME/log"
+if test "$1" = get; then
+  case "$GCM_PROVIDER" in gitlab) echo username=oauth2;; *) echo username=alice;; esac
+  echo password=simulated
+fi"#,
+    );
+    for provider in ["github", "gitlab", "bitbucket", "azure"] {
+        s.cli(&[
+            "add",
+            "--mode",
+            "browser",
+            "--provider",
+            provider,
+            "--account",
+            "alice",
+            "--org",
+            "team",
+            "--email",
+            "a@example.org",
+        ]);
+    }
+    s.repo("https://github.com/team/demo.git");
+    s.cli(&["1"]);
+    let cfg = fs::read_to_string(s.dir().join(".git/config")).unwrap();
+    assert!(cfg.contains("GCM_NAMESPACE=git-switch-") && !cfg.contains("simulated"));
+    assert!(
+        !fs::read_to_string(s.dir().join("git-switch/accounts.json"))
+            .unwrap()
+            .contains("simulated")
+    );
+    s.cli(&["-d1", "-y"]);
+    let log = fs::read_to_string(s.dir().join("log")).unwrap();
+    assert_eq!(log.lines().count(), 9);
+    assert!(log.contains("azure-repos") && log.contains("erase git-switch-"));
+}
+#[cfg(unix)]
+#[test]
+fn ssh_clone_binds_and_filters_other_hosts() {
+    let s = Sandbox::new();
+    s.git(&["init", "-q", "--bare", "demo.git"]);
+    s.executable(
+        "ssh",
+        r#"printf "%s\n" "$@" > "$HOME/ssh.args"
+case "$*" in *-G*) exit 0;; esac
+exec git upload-pack "$HOME/demo.git""#,
+    );
+    s.ssh();
+    s.cli(&["1", "-c", "git@github.com:org/demo.git", "copy"]);
+    assert!(s.dir().join("copy/.git").is_dir());
+    assert!(fs::read_to_string(s.dir().join("ssh.args"))
+        .unwrap()
+        .contains("private key's copy"));
+    assert_eq!(
+        s.git(&["-C", "copy", "config", "--local", "user.name"]),
+        "alice"
+    );
+    s.cli(&["-g", "1"]);
+    s.git(&["ls-remote", "git@other.example.org:org/demo.git"]);
+    assert!(!fs::read_to_string(s.dir().join("ssh.args"))
+        .unwrap()
+        .contains("private key's copy"));
+}
+
+#[test]
+fn hosted_skips_address_self_hosted_prompts() {
+    let s = Sandbox::new();
+    let hosted = s.invoke(GITS, &["-a"], "1\n1\n4\nalice\n\na@b\n\n", true);
+    assert!(hosted.contains("github.com") && !hosted.contains("仓库服务器"));
+    let custom = s.invoke(
+        GITS,
+        &["add"],
+        "4\n2\n4\ngit.example.org\nbob\n\nb@c\n\n",
+        true,
+    );
+    assert!(custom.contains("仓库服务器") && custom.contains("git.example.org"));
+    let rows = s.cli(&["list"]);
+    assert!(rows.contains("alice") && rows.contains("bob"));
+}
+
+#[cfg(unix)]
+#[test]
+fn browser_starts_without_username_then_collects_commit_metadata() {
+    let s = Sandbox::new();
+    s.executable(
+        "git-credential-manager",
+        r#"data=$(cat)
+if [ "$1" = get ]; then
+    case "$data" in *username=*) exit 1;; esac
+    echo username=alice
+    echo password=simulated
+elif [ "$1" = store ]; then
+    case "$data" in *username=alice*) exit 0;; *) exit 1;; esac
+fi"#,
+    );
+    let out = s.invoke(
+        GITS,
+        &["add"],
+        "1\n2\n2\n127.0.0.1:1\nAlice\nme@example.org\nwork\n",
+        true,
+    );
+    assert!(
+        out.contains("Esc")
+            && out.contains("alice")
+            && !out.contains("账号 >")
+            && !out.contains("simulated")
+    );
+    assert!(s.cli(&["-l"]).contains("Alice"));
+    let json = fs::read_to_string(s.dir().join("git-switch/accounts.json")).unwrap();
+    assert!(json.contains("me@example.org") && !json.contains("simulated"));
+}

@@ -1,0 +1,65 @@
+name: Attach native binaries to a published release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ !github.event.release.prerelease }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: git-switch-linux-x86_64
+          - os: ubuntu-24.04-arm
+            asset: git-switch-linux-aarch64
+          - os: macos-15-intel
+            asset: git-switch-macos-x86_64
+          - os: macos-latest
+            asset: git-switch-macos-aarch64
+          - os: windows-latest
+            asset: git-switch-windows-x86_64.exe
+          - os: windows-11-arm
+            asset: git-switch-windows-aarch64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --locked --release --bin git-switch
+      - shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -eu
+          mkdir out
+          binary=target/release/git-switch
+          if [[ "$RUNNER_OS" == Windows ]]; then binary="$binary.exe"; fi
+          test "$("$binary" --version | tr -d '\r')" = "git-switch ${TAG#v} (Rust)"
+          cp "$binary" "out/$ASSET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/
+          if-no-files-found: error
+  attach:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd out
+          sha256sum git-switch-* > SHA256SUMS
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" git-switch-* SHA256SUMS
