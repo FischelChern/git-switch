@@ -44,6 +44,10 @@ fn db(s: &Sandbox) -> String {
 
 // 只监听回环地址。限定等待时间，避免缺失请求导致 CI 一直等待。
 fn server(expected: &'static [(&str, u16)]) -> (String, JoinHandle<()>) {
+    server_at("", expected)
+}
+
+fn server_at(base: &'static str, expected: &'static [(&str, u16)]) -> (String, JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
     listener.set_nonblocking(true).unwrap();
@@ -67,7 +71,8 @@ fn server(expected: &'static [(&str, u16)]) -> (String, JoinHandle<()>) {
             let mut lines = BufReader::new(&stream).lines().map(Result::unwrap);
             let request = lines.next().unwrap();
             assert!(
-                request.starts_with("GET /api/v5/user/repos?") && !request.contains("dummy-secret")
+                request.starts_with(&format!("GET {base}/api/v5/user/repos?"))
+                    && !request.contains("dummy-secret")
             );
             let header = lines
                 .take_while(|line| !line.is_empty())
@@ -109,6 +114,45 @@ fn add(s: &Sandbox, origin: &str, mode: &str) {
         };
         interact(s, GITS, &args, &[HTTP, (prompt, "dummy-secret-git\r")], 0);
     }
+}
+
+#[test]
+fn ssh_web_ports_keep_the_deployment_path_and_separate_api_tokens() {
+    let s = Sandbox::new();
+    manager(&s);
+    let (origin, primary) = server_at(
+        "/services/scm",
+        &[("dummy-secret-one", 200), ("dummy-secret-one", 200)],
+    );
+    let (alternate, secondary) = server_at(
+        "/services/scm",
+        &[("dummy-secret-two", 200), ("dummy-secret-two", 200)],
+    );
+    let port = alternate.rsplit_once(':').unwrap().1;
+    let default = ["1", "-r"];
+    let custom = ["1", "-r", "--api-port", port];
+    add(&s, &format!("{origin}/services/scm"), "ssh");
+    interact(
+        &s,
+        GITS,
+        &default,
+        &[HTTP, (PROMPT, "dummy-secret-one\r"), DONE],
+        0,
+    );
+    interact(
+        &s,
+        GITS,
+        &custom,
+        &[HTTP, (PROMPT, "dummy-secret-two\r"), DONE],
+        0,
+    );
+    for args in [&default[..], &custom[..]] {
+        assert!(s.invoke(GITS, args, "y\n", true).contains("demo-repo"));
+    }
+    s.cli(&["-d1", "-y"]);
+    assert_eq!(ops(&s).matches("erase ").count(), 2);
+    primary.join().unwrap();
+    secondary.join().unwrap();
 }
 
 #[test]

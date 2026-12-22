@@ -227,6 +227,8 @@ Pengaturan lokal mengalahkan pengaturan global. Semua worktree berbagi konfigura
 
 > [!TIP]
 > Gunakan `--org` untuk Azure DevOps, `--api-port` untuk port API web profil SSH, dan `gits -u 1 --login` untuk autentikasi ulang. Jangan cantumkan kata sandi atau token dalam perintah dan URL.
+>
+> `gits 1 -r --api-port 8443` hanya mengubah port web untuk kueri tersebut. Protokol dan jalur aplikasi tetap sama. Token disimpan terpisah untuk setiap alamat API.
 
 <a name="settings"></a>
 

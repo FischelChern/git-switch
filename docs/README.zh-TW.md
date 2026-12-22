@@ -227,6 +227,8 @@ GitHub、GitLab、Bitbucket、Azure DevOps 的瀏覽器登入使用 [Git Credent
 
 > [!TIP]
 > Azure DevOps 可用 `--org` 指定組織，SSH 帳號可用 `--api-port` 指定 Web API 連接埠。執行 `gits -u 1 --login` 可重新驗證。請勿在命令或網址中填入密碼或 Token。
+>
+> `gits 1 -r --api-port 8443` 只變更這次查詢的 Web 連接埠，保留原通訊協定和部署路徑。不同 API 位址的權杖會分開儲存。
 
 <a name="settings"></a>
 

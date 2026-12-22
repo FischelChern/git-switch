@@ -93,25 +93,19 @@ fn relation(account: &str, row: &Value, name: &str, owned: bool) -> &'static str
     }
     "unknown"
 }
-fn api_host(p: &Profile, port: Option<u16>) -> Result<String> {
+fn api_host(p: &Profile) -> &str {
     let host = if p.mode == "ssh" {
         p.host.split(':').next().unwrap()
     } else {
         &p.host
     };
-    let host = match (p.provider.as_str(), host) {
+    match (p.provider.as_str(), host) {
         ("github", "github.com") => "api.github.com",
         ("gitcode", "gitcode.com") => "api.gitcode.com",
         ("sourceforge", "git.code.sf.net") => "sourceforge.net",
         ("bitbucket", "bitbucket.org") => "api.bitbucket.org",
         ("azure", "ssh.dev.azure.com") => "dev.azure.com",
         _ => host,
-    };
-    if let Some(n) = port {
-        ensure!(p.mode == "ssh" && n != 0, "{}", t("port_option"));
-        Ok(format!("{host}:{n}"))
-    } else {
-        Ok(host.into())
     }
 }
 fn authorization(p: &Profile, once: bool, secret: &str) -> Result<HeaderValue> {
@@ -169,11 +163,19 @@ impl Api {
         } else {
             "https"
         };
-        Ok(if !p.web_base.is_empty() && port.is_none() {
+        let base = if !p.web_base.is_empty() {
             p.web_base.clone()
         } else {
-            format!("{scheme}://{}", api_host(p, port)?)
-        })
+            format!("{scheme}://{}", api_host(p))
+        };
+        let Some(port) = port else {
+            return Ok(base);
+        };
+        ensure!(p.mode == "ssh" && port != 0, "{}", t("port_option"));
+        let mut url = url::Url::parse(&base).map_err(|_| anyhow!("{}", t("bad_host")))?;
+        url.set_port(Some(port))
+            .map_err(|_| anyhow!("{}", t("port_option")))?;
+        Ok(url.as_str().trim_end_matches('/').to_owned())
     }
     fn new(origin: String, authorization: HeaderValue) -> Result<Self> {
         let local = url::Url::parse(&origin)?
@@ -535,6 +537,32 @@ mod tests {
 
     fn profile(provider: &str, host: &str) -> Profile {
         serde_json::from_value(json!({"id":1,"name":"Alice","email":"a@b","account":"alice","note":"","host":host,"provider":provider,"protocol":"https","mode":"existing"})).unwrap()
+    }
+    #[test]
+    fn api_port_changes_only_the_port_of_an_ssh_profiles_web_url() {
+        let mut p = profile("gitee", "git.example.org");
+        p.web_base = "https://git.example.org/team/scm".into();
+        assert!(Api::origin(&p, Some(8080)).is_err());
+        p.mode = "ssh".into();
+        p.protocol = "ssh".into();
+        p.host = "git.example.org:2222".into();
+        assert!(Api::origin(&p, Some(0)).is_err());
+        for scheme in ["https", "http"] {
+            p.web_base = format!("{scheme}://git.example.org:8081/team/scm");
+            assert_eq!(Api::origin(&p, None).unwrap(), p.web_base);
+            assert_eq!(
+                Api::origin(&p, Some(8443)).unwrap(),
+                format!("{scheme}://git.example.org:8443/team/scm")
+            );
+        }
+        p.web_base.clear();
+        assert_eq!(
+            Api::origin(&p, Some(8443)).unwrap(),
+            "https://git.example.org:8443"
+        );
+        p.provider = "github".into();
+        p.host = "github.com".into();
+        assert_eq!(Api::origin(&p, None).unwrap(), "https://api.github.com");
     }
     #[test]
     fn api_authentication_matches_provider_and_token_source() {

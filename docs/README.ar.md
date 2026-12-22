@@ -227,6 +227,8 @@ GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azu
 
 > [!TIP]
 > استخدم `--org` لمؤسسة Azure DevOps و`--api-port` لمنفذ واجهة الويب لحساب SSH و`gits -u 1 --login` لإعادة المصادقة. لا تضع كلمات المرور أو الرموز في الأوامر والعناوين.
+>
+> يغيّر `gits 1 -r --api-port 8443` منفذ الويب لهذا الاستعلام فقط، ويحتفظ بالبروتوكول ومسار النشر. يُحفظ رمز منفصل لكل عنوان API.
 
 <a name="settings"></a>
 

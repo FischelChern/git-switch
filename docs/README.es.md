@@ -227,6 +227,8 @@ Los ajustes locales prevalecen sobre los globales. Los worktrees comparten la co
 
 > [!TIP]
 > Usa `--org` para Azure DevOps, `--api-port` para el puerto web de un perfil SSH y `gits -u 1 --login` para volver a autenticarte. No escribas contraseñas ni tokens en comandos o URL.
+>
+> `gits 1 -r --api-port 8443` solo cambia el puerto web de esa consulta. Conserva el protocolo y la ruta de despliegue. Cada dirección de API tiene su propio token.
 
 <a name="settings"></a>
 

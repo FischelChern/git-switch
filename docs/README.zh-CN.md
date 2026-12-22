@@ -227,6 +227,8 @@ GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credent
 
 > [!TIP]
 > Azure DevOps 可用 `--org` 指定组织，查询 SSH 账号的仓库列表时可用 `--api-port` 指定 Web API 端口，`gits -u 1 --login` 可重新认证。请勿把密码或 Token 写进命令和地址。
+>
+> `gits 1 -r --api-port 8443` 只修改本次查询的 Web 端口，保留原协议和部署路径。不同 API 地址分别保存令牌。
 
 <details>
 <summary>平台和认证</summary>

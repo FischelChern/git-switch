@@ -227,6 +227,8 @@ Local bindings override global defaults. Worktrees share repository settings. Re
 
 > [!TIP]
 > Use `--org` for an Azure DevOps organization, `--api-port` for a custom SSH profile’s web API port, and `gits -u 1 --login` to authenticate again. Keep passwords and tokens out of commands and URLs.
+>
+> `gits 1 -r --api-port 8443` changes only the web port for that query. It preserves the scheme and deployment path, and keeps API tokens separate for each endpoint.
 
 <a name="settings"></a>
 

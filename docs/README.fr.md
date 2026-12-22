@@ -227,6 +227,8 @@ Les paramètres locaux priment sur les paramètres globaux. Les worktrees partag
 
 > [!TIP]
 > Utilisez `--org` pour une organisation Azure DevOps, `--api-port` pour le port de l’API d’un profil SSH et `gits -u 1 --login` pour vous authentifier à nouveau. Gardez les mots de passe et jetons hors des commandes et URL.
+>
+> `gits 1 -r --api-port 8443` change uniquement le port web de cette requête. Le protocole et le chemin de déploiement sont conservés. Chaque adresse API a son propre jeton.
 
 <a name="settings"></a>
 
