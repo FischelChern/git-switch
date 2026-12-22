@@ -9,7 +9,7 @@ Ganti akun Git per repositori, tetapkan akun global, dan klon berdasarkan nomor.
 CLI ini ditulis dalam Rust. Pasang Git dan OpenSSH bila memakai SSH. Dengan Node.js 18+ dan npm, perintah berikut memasang `git-switch` dan `gits` dari rilis stabil terbaru di GitHub Releases untuk macOS, Linux, atau Windows (x64 dan arm64). Direktori global npm ditambahkan ke PATH pengguna bila perlu. Buka terminal baru setelah PATH berubah. Jalankan `gits -s update` untuk memperbarui biner atau ulangi pemasangan untuk memperbarui peluncur npm juga.
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 

@@ -9,7 +9,7 @@
 本工具使用 Rust 编写。请安装 Git，使用 SSH 时还需 OpenSSH。使用 Node.js 18+ 和 npm，下面的命令会从 GitHub Releases 下载最新正式版，支持 macOS、Linux 和 Windows 的 x64 与 arm64。全局安装会注册 `git-switch` 和 `gits`。如果 npm 命令目录不在用户 PATH 中，会自动补齐，新开终端即可生效。执行 `gits -s update` 更新程序，重复安装命令也会更新 npm 启动器。
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 

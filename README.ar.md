@@ -9,7 +9,7 @@
 كُتبت الأداة بلغة Rust. ثبّت Git وOpenSSH عند استخدام SSH. باستخدام Node.js 18+ وnpm، يثبّت الأمر التالي `git-switch` و`gits` من أحدث إصدار مستقر في GitHub Releases لأنظمة macOS وLinux وWindows بمعماريتَي x64 وarm64. يُضاف مجلد أوامر npm العام إلى PATH الخاص بالمستخدم عند الحاجة. افتح طرفية جديدة بعد التغيير. استخدم `gits -s update` لتحديث البرنامج أو أعد التثبيت لتحديث مشغّل npm أيضًا.
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 

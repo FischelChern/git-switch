@@ -9,7 +9,7 @@ Changez de compte Git par dépôt, choisissez un compte par défaut et clonez pa
 L’outil est écrit en Rust. Installez Git et, pour SSH, OpenSSH. Avec Node.js 18+ et npm, la commande ci-dessous installe `git-switch` et `gits` depuis la dernière version stable de GitHub Releases pour macOS, Linux ou Windows (x64 et arm64). Au besoin, elle ajoute le dossier global de npm au PATH utilisateur. Rouvrez le terminal après modification. Utilisez `gits -s update` pour mettre à jour le binaire ou répétez l’installation pour actualiser aussi le lanceur npm.
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 

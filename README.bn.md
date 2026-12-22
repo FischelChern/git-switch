@@ -9,7 +9,7 @@
 CLI-টি Rust দিয়ে তৈরি। Git এবং SSH ব্যবহারের জন্য OpenSSH ইনস্টল করুন। Node.js 18+ ও npm দিয়ে নিচের কমান্ডটি GitHub Releases থেকে macOS, Linux বা Windows-এর (x64 ও arm64) সর্বশেষ স্থিতিশীল সংস্করণ নিয়ে `git-switch` ও `gits` ইনস্টল করে। প্রয়োজনে npm-এর গ্লোবাল ডিরেক্টরি ব্যবহারকারীর PATH-এ যোগ হয়। পরিবর্তনের পর নতুন টার্মিনাল খুলুন। বাইনারি আপডেট করতে `gits -s update` চালান। npm লঞ্চারও আপডেট করতে আবার ইনস্টল করুন।
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 

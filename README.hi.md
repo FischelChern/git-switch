@@ -9,7 +9,7 @@
 यह CLI Rust में बना है। Git और SSH के लिए OpenSSH इंस्टॉल करें। Node.js 18+ और npm के साथ नीचे का कमांड GitHub Releases से macOS, Linux या Windows (x64 और arm64) का नवीनतम स्थिर संस्करण लेकर `git-switch` और `gits` इंस्टॉल करता है। ज़रूरत पड़ने पर npm की ग्लोबल डायरेक्टरी उपयोगकर्ता के PATH में जुड़ जाती है। बदलाव के बाद नया टर्मिनल खोलें। बाइनरी अपडेट करने के लिए `gits -s update` चलाएँ। npm लॉन्चर भी अपडेट करने के लिए फिर से इंस्टॉल करें।
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 

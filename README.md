@@ -9,7 +9,7 @@ Switch Git accounts per repository, keep a global default and clone by number. B
 The CLI is written in Rust. Install Git and, for SSH, OpenSSH. With Node.js 18+ and npm, the command below installs both `git-switch` and `gits`. It downloads the latest stable binary from GitHub Releases for macOS, Linux or Windows (x64 and arm64). If needed, it adds npm’s global command directory to your user PATH. Open a new terminal after a PATH change. Run `gits -s update` to upgrade the binary or repeat the install command to refresh the npm launcher too.
 
 ```sh
-npm install -g github:FischelChern/git-switch#main
+npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/main.tar.gz
 git-switch --version
 ```
 
