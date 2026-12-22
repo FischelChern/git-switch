@@ -43,6 +43,8 @@ Bash loads the npm directory for both login and interactive shells. An older ins
 
 > [!TIP]
 > If the GitHub download times out and you already use `HTTPS_PROXY`, set [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) for the install command with Node.js 22.21.x or 24+. To allow this package’s install script once in npm 11.21, add [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts).
+>
+> The installer makes up to three attempts for temporary download errors. If the final message mentions release metadata or the binary, check your connection and proxy settings before retrying. A failed checksum or version check stops installation immediately.
 
 <details>
 <summary>Try without npm registry access</summary>

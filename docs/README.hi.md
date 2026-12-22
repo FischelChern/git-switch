@@ -43,6 +43,8 @@ Bash के लॉगिन और इंटरैक्टिव सत्र n
 
 > [!TIP]
 > यदि GitHub डाउनलोड का समय समाप्त हो जाए और `HTTPS_PROXY` पहले से सेट हो, तो Node.js 22.21.x या 24+ में इंस्टॉल करते समय [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) सेट करें। npm 11.21 में इस पैकेज की स्क्रिप्ट को सिर्फ़ एक बार अनुमति देने के लिए [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) जोड़ें।
+>
+> अस्थायी नेटवर्क समस्या होने पर इंस्टॉलर अधिकतम तीन बार कोशिश करता है। संस्करण की जानकारी या बाइनरी डाउनलोड न हो तो नेटवर्क और प्रॉक्सी सेटिंग जाँचें। चेकसम या संस्करण मेल न खाने पर इंस्टॉलेशन तुरंत रुक जाता है।
 
 <details>
 <summary>GitHub आर्काइव से इंस्टॉल करें</summary>

@@ -43,6 +43,8 @@ Bash-এর লগইন ও ইন্টার‌্যাক্টিভ স�
 
 > [!TIP]
 > GitHub থেকে ডাউনলোডের সময় ফুরিয়ে গেলে এবং `HTTPS_PROXY` আগে থেকেই সেট থাকলে, Node.js 22.21.x বা 24+ দিয়ে ইনস্টলের সময় [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) ব্যবহার করুন। npm 11.21-এ শুধু এই ইনস্টলের জন্য প্যাকেজের স্ক্রিপ্ট চালানোর অনুমতি দিতে [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) যোগ করুন।
+>
+> সাময়িক নেটওয়ার্ক সমস্যায় ইনস্টলার সর্বোচ্চ তিনবার চেষ্টা করে। সংস্করণের তথ্য বা বাইনারি ডাউনলোড করা না গেলে নেটওয়ার্ক ও প্রক্সি সেটিংস পরীক্ষা করুন। চেকসাম বা সংস্করণ না মিললে ইনস্টলেশন সঙ্গে সঙ্গে বন্ধ হয়।
 
 <details>
 <summary>GitHub আর্কাইভ থেকে ইনস্টল</summary>

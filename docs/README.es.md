@@ -43,6 +43,8 @@ Las sesiones de inicio e interactivas de Bash cargan el directorio de comandos d
 
 > [!TIP]
 > Si se agota el tiempo de descarga de GitHub y ya tienes configurado `HTTPS_PROXY`, usa [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) al instalar con Node.js 22.21.x o 24+. En npm 11.21, añade [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) para permitir el script del paquete solo esta vez.
+>
+> El instalador realiza hasta tres intentos ante errores temporales de red. Si falla la descarga de los metadatos o del binario, revisa la conexión y el proxy. Si la suma de verificación o la versión no coincide, la instalación se detiene de inmediato.
 
 <details>
 <summary>Instalar desde el archivo de GitHub</summary>

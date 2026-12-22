@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
-const { assetName, install } = require('../bin/install.cjs');
+const { assetName, install, request } = require('../bin/install.cjs');
 const { commandDir, unixPath } = require('../bin/path.cjs');
 const pkg = require('../package.json');
 
@@ -121,6 +121,60 @@ test('login and interactive Bash find npm commands without duplicate PATH entrie
     if (loginFiles.length) assert.ok(fs.readFileSync(path.join(home, active), 'utf8').startsWith('# original\n'));
   }
 });
+test('temporary download errors restart at the original URL and discard incomplete bytes', async () => {
+  const url = 'https://github.com/FischelChern/git-switch/releases/download/v1.1.1/test';
+  const redirect = 'https://release-assets.githubusercontent.com/test?temporary=example';
+  const visited = [], waits = [], warnings = [];
+  const fetcher = async (target, options) => {
+    assert.equal(options.redirect, 'manual');
+    assert.ok(options.signal instanceof AbortSignal);
+    visited.push(target.href);
+    if (visited.length === 1) return new Response(null, {status: 503});
+    if (target.href === url) return new Response(null, {status: 302, headers: {location: redirect}});
+    if (visited.length === 3) {
+      return {ok: true, body: (async function* () {
+        yield Buffer.from('discard');
+        throw new TypeError('terminated', {cause: {code: 'UND_ERR_SOCKET'}});
+      })()};
+    }
+    return new Response('complete');
+  };
+  const result = await request(url, 16, {fetcher, wait: ms => waits.push(ms), warn: text => warnings.push(text)});
+  assert.equal(result.toString(), 'complete');
+  assert.deepEqual(visited, [url, url, redirect, url, redirect]);
+  assert.deepEqual(waits, [1000, 2000]);
+  assert.equal(warnings.length, 2);
+  assert.ok(warnings.every(v => v.includes('release binary') && !v.includes('temporary=')));
+});
+
+test('download retries are bounded and report the failing stage', async () => {
+  for (const error of [new DOMException('timeout', 'TimeoutError'),
+    new TypeError('fetch failed', {cause: {code: 'UND_ERR_CONNECT_TIMEOUT'}})]) {
+    let attempts = 0;
+    const fetcher = async () => { attempts++; throw error; };
+    await assert.rejects(request('https://api.github.com/repos/demo/app/releases/latest', 16,
+      {fetcher, wait() {}, warn() {}}), /release metadata after 3 attempts.*npm install/);
+    assert.equal(attempts, 3);
+  }
+});
+
+test('permanent failures, invalid redirects and oversized downloads never retry', async () => {
+  for (const [response, pattern] of [
+    [new Response(null, {status: 403}), /HTTP 403/],
+    [new Response(null, {status: 404}), /HTTP 404/],
+    [new Response(null, {status: 429}), /HTTP 429/],
+    [new Response(null, {status: 302, headers: {location: 'https://example.org/file'}}), /Invalid release URL/],
+    [new Response(null, {status: 301}), /Missing release redirect/],
+    [new Response('too large'), /too large/],
+    [new TypeError('certificate', {cause: {code: 'CERT_HAS_EXPIRED'}}), /certificate/],
+  ]) {
+    let calls = 0;
+    const fetcher = async () => { calls++; if (response instanceof Error) throw response; return response; };
+    await assert.rejects(request('https://github.com/download', 1, {fetcher, wait: assert.fail, warn: assert.fail}), pattern);
+    assert.equal(calls, 1);
+  }
+});
+
 test('verify release metadata, digest, binary version and replacement', async t => {
   const dir = sandbox(t);
   const suffix = process.platform === 'win32' ? '.exe' : '';
@@ -132,7 +186,15 @@ test('verify release metadata, digest, binary version and replacement', async t 
   const info = { tag_name: tag, assets: [{ name, digest, browser_download_url: url }] };
   const dest = path.join(dir, 'git-switch' + suffix);
   fs.writeFileSync(dest, 'previous');
+  const failed = (target, limit) => request(target, limit, {
+    fetcher: async () => new Response(null, {status: 502}), wait() {}, warn() {}
+  });
+  await assert.rejects(install(info, failed, dest), /release binary after 3 attempts.*HTTP 502/);
   await assert.rejects(install(info, async () => Buffer.from('modified'), dest), /mismatch/);
+  const wrong = 'v0.0.0';
+  await assert.rejects(install({tag_name: wrong, assets: [
+    {name, digest, browser_download_url: url.replace('/' + tag + '/', '/' + wrong + '/')}
+  ]}, async () => bytes, dest), /binary version mismatch/);
   await assert.rejects(install({ ...info, draft: true }, async () => bytes, dest), /Invalid/);
   await assert.rejects(install({ ...info, assets: [] }, async () => bytes, dest), /Missing/);
   assert.equal(fs.readFileSync(dest, 'utf8'), 'previous');

@@ -43,6 +43,8 @@ As sessões de login e as sessões interativas do Bash carregam o diretório de 
 
 > [!TIP]
 > Se a transferência do GitHub exceder o tempo limite e já tiver definido `HTTPS_PROXY`, use [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) ao instalar com Node.js 22.21.x ou 24+. No npm 11.21, acrescente [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) para permitir o script deste pacote apenas desta vez.
+>
+> O instalador faz até três tentativas em caso de erro temporário de rede. Se o download dos metadados ou do binário falhar, verifique a conexão e o proxy. Se a soma de verificação ou a versão não corresponder, a instalação será interrompida imediatamente.
 
 <details>
 <summary>Instalar a partir do arquivo do GitHub</summary>

@@ -43,6 +43,8 @@ Bash 的登录终端和交互终端都会加载 npm 命令目录。若 PATH 中�
 
 > [!TIP]
 > 如果下载 GitHub 文件超时，且已设置 `HTTPS_PROXY`，可在 Node.js 22.21.x 或 24 及以上版本给安装命令设置 [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration)。npm 11.21 若提示安装脚本未授权，可给安装命令加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，仅本次允许该包执行脚本。
+>
+> 遇到临时网络故障，安装器最多尝试三次。若提示版本信息或原生程序下载失败，请检查网络和代理设置后再安装。校验值或版本不匹配时，安装会立即停止。
 
 <details>
 <summary>通过 GitHub 源码包安装</summary>

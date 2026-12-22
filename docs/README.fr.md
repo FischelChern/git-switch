@@ -43,6 +43,8 @@ Les sessions Bash de connexion et interactives chargent le dossier des commandes
 
 > [!TIP]
 > Si le téléchargement GitHub expire et que `HTTPS_PROXY` est déjà défini, utilisez [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) pour cette installation sous Node.js 22.21.x ou 24+. Avec npm 11.21, ajoutez [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) pour autoriser le script de ce paquet une seule fois.
+>
+> En cas d’erreur réseau temporaire, le programme fait jusqu’à trois tentatives. Si le téléchargement des métadonnées ou du binaire échoue, vérifiez le réseau et le proxy. Une somme de contrôle ou une version incorrecte interrompt immédiatement l’installation.
 
 <details>
 <summary>Installation depuis l’archive GitHub</summary>

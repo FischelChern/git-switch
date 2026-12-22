@@ -43,6 +43,8 @@ gits -v
 
 > [!TIP]
 > إذا انتهت مهلة التنزيل من GitHub وكنت قد ضبطت `HTTPS_PROXY`، استخدم [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) عند التثبيت على Node.js 22.21.x أو 24 فما بعده. في npm 11.21 أضف [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) للسماح بتشغيل برنامج تثبيت هذه الحزمة مرة واحدة فقط.
+>
+> يحاول برنامج التثبيت التنزيل حتى ثلاث مرات عند حدوث خطأ مؤقت في الشبكة. إذا فشل تنزيل معلومات الإصدار أو الملف التنفيذي، فتحقّق من الاتصال وإعدادات الوكيل. يتوقف التثبيت فورًا إذا لم يتطابق المجموع الاختباري أو الإصدار.
 
 <details>
 <summary>التثبيت من أرشيف GitHub</summary>

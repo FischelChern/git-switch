@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { setTimeout: delay } = require('node:timers/promises');
 const { configurePath } = require('./path.cjs');
 
 const repository = 'FischelChern/git-switch';
@@ -20,16 +21,21 @@ function assetName(platform = process.platform, arch = process.arch) {
   return 'git-switch-' + os + '-' + cpu + (platform === 'win32' ? '.exe' : '');
 }
 
-async function request(url, limit, redirects = 0) {
+async function download(url, limit, fetcher, signal, redirects = 0) {
   const target = new URL(url);
   if (target.protocol !== 'https:' || !hosts.has(target.host) || redirects > 5) throw Error('Invalid release URL');
-  const response = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(60000),
+  const response = await fetcher(target, { redirect: 'manual', signal,
     headers: { 'User-Agent': 'git-switch-npm' } });
   if ([301, 302, 303, 307, 308].includes(response.status)) {
     await response.body?.cancel();
-    return request(new URL(response.headers.get('location'), target), limit, redirects + 1);
+    const location = response.headers.get('location');
+    if (!location) throw Error('Missing release redirect');
+    return download(new URL(location, target), limit, fetcher, signal, redirects + 1);
   }
-  if (!response.ok) throw Object.assign(Error('GitHub HTTP ' + response.status), { status: response.status });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw Object.assign(Error('GitHub HTTP ' + response.status), { status: response.status });
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of response.body) {
@@ -38,6 +44,35 @@ async function request(url, limit, redirects = 0) {
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
+}
+
+const transient = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'EHOSTUNREACH',
+  'ENETUNREACH', 'EPIPE', 'UND_ERR_SOCKET', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_CONNECT_TIMEOUT']);
+
+function retryReason(error) {
+  if ([408, 500, 502, 503, 504].includes(error.status)) return 'HTTP ' + error.status;
+  if (error.name === 'TimeoutError') return 'timeout';
+  const code = error.cause?.code || error.code;
+  if (transient.has(code)) return code;
+}
+
+// 每次重试都从原始 GitHub 地址开始，避免复用过期的重定向链接或残缺文件。
+async function request(url, limit, { fetcher = fetch, wait = delay, warn = console.warn } = {}) {
+  const stage = new URL(url).hostname === 'api.github.com' ? 'release metadata' : 'release binary';
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await download(url, limit, fetcher, AbortSignal.timeout(60000));
+    } catch (error) {
+      const reason = retryReason(error);
+      if (!reason) throw error;
+      if (attempt === 3) {
+        throw Error('Failed to download ' + stage + ' after 3 attempts (' + reason +
+          '). Check your network or proxy and retry npm install -g @fischelchern/git-switch. See ' + github + '/releases');
+      }
+      warn('git-switch: ' + stage + ' download failed (' + reason + '). Retrying ' + (attempt + 1) + '/3.');
+      await wait(attempt * 1000);
+    }
+  }
 }
 
 async function metadata() {
@@ -87,4 +122,4 @@ if (require.main === module) {
     process.exitCode = 1;
   });
 }
-module.exports = { install, binary, assetName };
+module.exports = { install, binary, assetName, request };

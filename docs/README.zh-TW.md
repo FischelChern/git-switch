@@ -43,6 +43,8 @@ Bash 的登入及互動式終端機都會載入 npm 指令目錄。若 PATH 中�
 
 > [!TIP]
 > 若下載 GitHub 檔案逾時且已設定 `HTTPS_PROXY`，可在 Node.js 22.21.x 或 24 以上版本為安裝指令設定 [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration)。npm 11.21 可加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，只在這次安裝允許此套件執行指令碼。
+>
+> 遇到暫時的網路故障，安裝程式最多嘗試三次。如果提示版本資訊或原生程式下載失敗，請檢查網路與代理伺服器設定後再安裝。校驗值或版本不符時，安裝會立即停止。
 
 <details>
 <summary>透過 GitHub 原始碼封存檔安裝</summary>
