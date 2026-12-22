@@ -324,12 +324,7 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
         .find(|p| p.0 == provider)
         .map_or("github.com", |p| p.2);
     let mut custom = official.is_empty();
-    if interactive
-        && matches!(
-            provider.as_str(),
-            "github" | "gitee" | "gitea" | "gitlab" | "bitbucket" | "azure" | "forgejo"
-        )
-    {
+    if interactive && profile::dual_host(&provider) {
         let label = if provider == "forgejo" {
             "Codeberg"
         } else {
@@ -345,11 +340,24 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
             if custom_default { "self" } else { "cloud" },
         )? == "self";
     }
-    let modes: Vec<_> = MODES
-        .iter()
-        .filter(|m| m.0 != "browser" || profile::browser(&provider))
-        .map(|m| (m.0, t(m.1)))
-        .collect();
+    let prior = old.filter(|p| !p.host.is_empty() && p.provider == provider);
+    let default = prior
+        .filter(|p| {
+            !interactive || custom && p.host != remote::normalize(official, &provider, &p.mode)
+        })
+        .map(|p| {
+            if p.web_base.is_empty() {
+                p.url()
+            } else {
+                p.web_base.clone()
+            }
+        });
+    let provided = if interactive && custom {
+        Some(field("--host", "host_prompt", default.as_deref())?)
+    } else {
+        opts.get("--host").cloned()
+    };
+    let modes = MODES.map(|(key, label)| (key, t(label)));
     let mut mode = opts
         .get("--mode")
         .cloned()
@@ -367,31 +375,24 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
     if interactive {
         mode = pick("auth_method", &modes, &mode)?.into();
     }
-    let prior = old.filter(|p| !p.host.is_empty() && p.provider == provider);
-    let mut server = if custom {
-        String::new()
+    let raw = if let Some(url) = provided {
+        url
+    } else if let Some(value) = default {
+        value
+    } else if official.is_empty() {
+        field("--host", "host_prompt", None)?
     } else {
         official.to_string()
     };
-    if let Some(p) = prior.filter(|p| {
-        !interactive || (custom && p.host != remote::normalize(official, &provider, &p.mode))
-    }) {
-        server = if (p.protocol == "ssh") == (mode == "ssh") {
-            p.url()
-        } else {
-            p.host.split(':').next().unwrap().into()
-        };
-    }
-    let raw = if interactive && !custom {
-        official.into()
+    let raw = if let Some(domain) = raw.strip_prefix("ssh://").filter(|_| mode != "ssh") {
+        domain.split(':').next().unwrap_or_default().to_string()
     } else {
-        field(
-            "--host",
-            "host_prompt",
-            (!server.is_empty()).then_some(&server),
-        )?
+        raw
     };
-    let (protocol, host) = remote::server(&raw, &mode)?;
+    let self_hosted = custom
+        || (!interactive && opts.contains_key("--host"))
+        || prior.is_some_and(|p| !p.web_base.is_empty());
+    let (protocol, host, web_base) = remote::connection(&raw, &mode, self_hosted)?;
     if provider.is_empty() {
         let domain = host.split(':').next().unwrap();
         provider = if domain == "ssh.dev.azure.com" {
@@ -423,6 +424,7 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
     {
         let mut p = Profile {
             discovery: None,
+            web_base,
             id,
             account: String::new(),
             name: String::new(),
@@ -498,6 +500,7 @@ fn build(opts: &Options, id: u64, old: Option<&Profile>) -> Result<(Profile, Opt
     }
     let p = Profile {
         discovery: None,
+        web_base,
         id,
         name,
         email,
@@ -795,7 +798,7 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
             if p.provider == "azure" && org.is_empty() {
                 org = ask(t("org"), None)?;
             }
-            if p.protocol == "http" {
+            if p.protocol == "http" || p.web_base.starts_with("http://") {
                 consent(t("http_warning"), false)?;
             }
             let port = opts

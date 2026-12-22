@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` Kata sandi akun / token · `2` Masuk lewat peramban · `3` Kunci privat SSH · `4` Kredensial Git yang ada
+
 Masuk melalui peramban menggunakan [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) untuk GitHub, GitLab, Bitbucket, dan Azure DevOps. Server sendiri mungkin memerlukan OAuth. Kata sandi dan token memerlukan GCM serta penyimpanan kredensial sistem, yaitu Secret Service di Linux. SSH menggunakan jalur kunci yang sudah ada. Mode kredensial yang ada memakai asisten Git yang dikonfigurasi.
+
+Untuk server sendiri, masukkan URL terlebih dahulu, misalnya `https://git.example.org:8443/git`. Untuk port SSH khusus gunakan `ssh://git.example.org:2222`. Layanan lain memerlukan server yang mendukung [OAuth generik GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) untuk login melalui browser.
 
 Pengaturan lokal mengalahkan pengaturan global. Semua worktree berbagi konfigurasi repositori. Periksa URL sebelum menyetujui. HTTP mengirim kredensial tanpa enkripsi. Gunakan HTTPS. Setelah mengedit akun, pilih ulang pada repositori yang perlu diperbarui.
 

@@ -28,8 +28,11 @@ pub const MODES: [(&str, &str); 4] = [
     ("ssh", "ssh_key"),
     ("existing", "existing"),
 ];
-pub fn browser(provider: &str) -> bool {
-    matches!(provider, "github" | "gitlab" | "azure" | "bitbucket")
+pub fn dual_host(provider: &str) -> bool {
+    matches!(
+        provider,
+        "github" | "gitee" | "gitea" | "gitlab" | "bitbucket" | "azure" | "forgejo"
+    )
 }
 pub fn home() -> PathBuf {
     env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
@@ -127,6 +130,8 @@ pub struct Profile {
     pub note: String,
     pub mode: String,
     pub host: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub web_base: String,
     pub protocol: String,
     #[serde(default)]
     pub key: String,
@@ -162,6 +167,14 @@ impl Profile {
     }
     pub fn url(&self) -> String {
         format!("{}://{}", self.protocol, self.host)
+    }
+    pub fn generic_oauth(&self) -> bool {
+        match self.provider.as_str() {
+            "github" | "gitlab" => false,
+            "bitbucket" => self.host != "bitbucket.org",
+            "azure" => self.host != "dev.azure.com",
+            _ => true,
+        }
     }
     pub fn managed(&self) -> bool {
         matches!(self.mode.as_str(), "token" | "browser")
@@ -199,6 +212,7 @@ impl Profile {
             &self.note,
             &self.mode,
             &self.host,
+            &self.web_base,
             &self.protocol,
             &self.key,
             &self.ssh_user,
@@ -240,6 +254,20 @@ impl Profile {
             "{}",
             t("bad_host")
         );
+        if !self.web_base.is_empty() {
+            let url = url::Url::parse(&self.web_base).map_err(|_| anyhow!("{}", t("bad_host")))?;
+            ensure!(
+                matches!(url.scheme(), "http" | "https")
+                    && url.username().is_empty()
+                    && url.password().is_none()
+                    && url.fragment().is_none()
+                    && url.query().is_none()
+                    && url.host_str() == self.host.split(':').next()
+                    && (self.mode == "ssh" || self.web_base.starts_with(&(self.url() + "/"))),
+                "{}",
+                t("bad_host")
+            );
+        }
         if self.mode == "ssh" {
             ensure!(identifier(&self.ssh_user), "{}", t("bad_ssh_user"));
             ensure!(
@@ -248,11 +276,8 @@ impl Profile {
                 t("bad_key")
             );
         }
-        if self.mode == "browser" {
-            ensure!(browser(&self.provider), "{}", t("no_browser"));
-            if self.provider == "azure" {
-                ensure!(identifier(&self.org), "{}", t("need_org"));
-            }
+        if self.mode == "browser" && self.provider == "azure" {
+            ensure!(identifier(&self.org), "{}", t("need_org"));
         }
         Ok(())
     }

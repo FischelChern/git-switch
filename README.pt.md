@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` Senha da conta / token · `2` Entrar pelo navegador · `3` Chave privada SSH · `4` Credenciais Git existentes
+
 A autenticação pelo navegador usa o [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) no GitHub, GitLab, Bitbucket e Azure DevOps. Servidores próprios podem exigir OAuth. Senhas e tokens precisam do GCM e do cofre do sistema, com Secret Service no Linux. O SSH usa o caminho de uma chave existente. As credenciais existentes usam o assistente Git configurado.
+
+Para um servidor próprio, indique primeiro o URL, como `https://git.example.org:8443/git`. Para outra porta SSH, use `ssh://git.example.org:2222`. Outros serviços exigem um servidor compatível e [OAuth genérico do GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) para iniciar sessão no navegador.
 
 As definições locais prevalecem sobre as globais. Os worktrees partilham a configuração do repositório. Verifique os URLs antes de confirmar. O HTTP transmite credenciais em texto simples. Prefira HTTPS. Após editar uma conta, volte a selecioná-la nos repositórios afetados.
 

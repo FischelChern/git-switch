@@ -56,7 +56,7 @@
   "reset": "Restaurar configuração anterior",
   "version": "Mostrar versão",
   "help_note": "Veja gits add -h. Evite segredos em comandos e URLs.",
-  "password": "Senha / token",
+  "password": "Senha da conta / token",
   "browser": "Entrar pelo navegador",
   "ssh_key": "Chave privada SSH",
   "existing": "Credenciais Git existentes",
@@ -111,7 +111,6 @@
   "bad_ssh_user": "Utilizador SSH inválido.",
   "bad_key": "Escolha uma chave SSH privada legível. Evite % e $ no caminho.",
   "bad_provider": "Serviço Git desconhecido.",
-  "no_browser": "Use token, SSH ou credenciais existentes.",
   "bad_profiles": "Perfis danificados. Verifique {0}. Ficheiro inalterado.",
   "unknown_id": "Número desconhecido. Execute gits list.",
   "profiles_changed": "Contas alteradas. Tente novamente.",
@@ -182,5 +181,7 @@
   "host": "Servidor",
   "pending_account": "Por confirmar",
   "finish_import": "Perfil incompleto. Use gits -u {0} para confirmar a conta.",
-  "imported": "Sincronizado com gits list. Complete as contas com gits -u ID."
+  "imported": "Sincronizado com gits list. Complete as contas com gits -u ID.",
+  "oauth_setup": "OAuth genérico do GCM ausente ou indisponível em {0}. Configure oauthClientId, oauthAuthorizeEndpoint e oauthTokenEndpoint ou escolha 1, 3 ou 4.",
+  "gitlab_setup": "Configure gitLabDevClientId para {0} ou escolha outro método."
 }

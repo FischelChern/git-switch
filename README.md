@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` Account password / token · `2` Browser sign-in · `3` SSH private key · `4` Existing Git credentials
+
 Browser login uses [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) with GitHub, GitLab, Bitbucket and Azure DevOps. Self-hosted services may require OAuth setup. For a password or token, install GCM and enable the system credential store. Linux needs Secret Service. SSH uses an existing private key path. The existing-credentials mode uses your configured Git helper.
+
+Choose hosted or self-hosted after selecting a platform. For a self-hosted service, enter the URL before choosing authentication. A URL can include a web port and context path, such as `https://git.example.org:8443/git`. For a nonstandard SSH port use `ssh://git.example.org:2222`. Other hosts require a compatible server and configured [GCM generic OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) for browser login. Missing OAuth settings stop the flow.
 
 Local bindings override global defaults. Worktrees share repository settings. Review URL changes before confirming. HTTP sends credentials in clear text. Prefer HTTPS. After editing an account, select it again in each affected repository.
 

@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` Mot de passe du compte / jeton · `2` Connexion par navigateur · `3` Clé privée SSH · `4` Identifiants Git existants
+
 La connexion par navigateur utilise [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) pour GitHub, GitLab, Bitbucket et Azure DevOps. Une instance privée peut nécessiter OAuth. Les mots de passe et les jetons nécessitent GCM et le trousseau du système, dont Secret Service sous Linux. SSH utilise le chemin d’une clé existante. Les identifiants existants passent par l’assistant Git configuré.
+
+Pour un serveur autohébergé, saisissez d’abord l’URL, par exemple `https://git.example.org:8443/git`. Pour un port SSH personnalisé, utilisez `ssh://git.example.org:2222`. Les autres services nécessitent un serveur compatible et [OAuth générique GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) pour la connexion par navigateur.
 
 Les paramètres locaux priment sur les paramètres globaux. Les worktrees partagent la configuration du dépôt. Vérifiez les URL avant de confirmer. HTTP transmet les identifiants en clair. Préférez HTTPS. Après modification, sélectionnez de nouveau le profil dans chaque dépôt concerné.
 

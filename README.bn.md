@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` অ্যাকাউন্টের পাসওয়ার্ড / টোকেন · `2` ব্রাউজারে লগইন · `3` SSH ব্যক্তিগত কী · `4` বিদ্যমান Git লগইন তথ্য
+
 GitHub, GitLab, Bitbucket ও Azure DevOps-এ ব্রাউজারে লগইন করতে [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) ব্যবহৃত হয়। নিজস্ব সার্ভারে OAuth সেট করতে হতে পারে। পাসওয়ার্ড বা টোকেনের জন্য GCM ও সিস্টেমের লগইন তথ্যভাণ্ডার লাগে। Linux-এ Secret Service প্রয়োজন। SSH বিদ্যমান ব্যক্তিগত কী-এর পাথ নেয়। বিদ্যমান লগইন তথ্যের জন্য Git সহায়ক ব্যবহৃত হয়।
+
+নিজস্ব সার্ভারের জন্য আগে URL লিখুন, যেমন `https://git.example.org:8443/git`। অন্য SSH পোর্টের জন্য `ssh://git.example.org:2222` দিন। অন্য সেবায় ব্রাউজার লগইনের জন্য সার্ভারের সমর্থন ও [GCM OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) সেটিং প্রয়োজন।
 
 স্থানীয় সেটিংস গ্লোবাল সেটিংসের ওপর অগ্রাধিকার পায়। একই রিপোজিটরির সব worktree এক সেটিংস ব্যবহার করে। নিশ্চিত করার আগে URL পরীক্ষা করুন। HTTP এনক্রিপশন ছাড়া লগইন তথ্য পাঠায়। HTTPS বেছে নিন। অ্যাকাউন্ট সম্পাদনার পর সংশ্লিষ্ট রিপোজিটরিতে আবার বাছুন।
 

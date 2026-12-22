@@ -60,6 +60,11 @@ pub fn namespace(p: &Profile) -> String {
         p.url(),
         p.account
     );
+    let scope = if p.web_base.is_empty() {
+        scope
+    } else {
+        format!("{scope}|{}", p.web_base)
+    };
     format!(
         "git-switch-{}",
         &format!("{:x}", Sha256::digest(scope.as_bytes()))[..24]
@@ -88,6 +93,7 @@ fn manager_env(p: &Profile) -> BTreeMap<String, String> {
     };
     let provider = match (p.mode.as_str(), p.provider.as_str()) {
         ("token", _) => "generic",
+        ("browser", _) if p.generic_oauth() => "generic",
         ("browser", "azure") => "azure-repos",
         (_, v) => v,
     };
@@ -99,7 +105,7 @@ fn manager_env(p: &Profile) -> BTreeMap<String, String> {
     if p.protocol == "http" {
         vars.insert("GCM_ALLOW_UNSAFE_REMOTES".into(), "true".into());
     }
-    if p.mode == "browser" {
+    if p.mode == "browser" && !p.generic_oauth() {
         match p.provider.as_str() {
             "azure" => {
                 for (k, v) in [
@@ -128,7 +134,46 @@ fn manager_env(p: &Profile) -> BTreeMap<String, String> {
 fn quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
+// 只检查 OAuth 元数据是否齐全。应用密钥、授权和刷新均由 GCM 自行管理。
+fn oauth_ready(p: &Profile) -> Result<()> {
+    if p.mode != "browser" {
+        return Ok(());
+    }
+    let configured = |key: &str| {
+        Command::new("git")
+            .current_dir(home())
+            .args([
+                "config",
+                "--get-urlmatch",
+                &format!("credential.{key}"),
+                &p.url(),
+            ])
+            .output()
+            .is_ok_and(|o| o.status.success() && o.stdout.iter().any(|c| !c.is_ascii_whitespace()))
+    };
+    if p.generic_oauth() {
+        ensure!(
+            [
+                "oauthClientId",
+                "oauthAuthorizeEndpoint",
+                "oauthTokenEndpoint"
+            ]
+            .iter()
+            .all(|k| configured(k)),
+            "{}",
+            tr!("oauth_setup", p.host.as_str())
+        );
+    } else if p.provider == "gitlab" && p.host != "gitlab.com" {
+        ensure!(
+            configured("gitLabDevClientId"),
+            "{}",
+            tr!("gitlab_setup", p.host.as_str())
+        );
+    }
+    Ok(())
+}
 fn helper(p: &Profile) -> Result<String> {
+    oauth_ready(p)?;
     let mut args = vec!["!env".to_string()];
     for (key, val) in manager_env(p) {
         args.push(quote(&format!("{key}={val}")));
@@ -287,10 +332,18 @@ fn public_field(data: &serde_json::Value, keys: &[&str]) -> Option<String> {
         .map(str::to_owned)
 }
 fn identity(p: &Profile, secret: &str) -> Option<serde_json::Value> {
+    let base = if p.web_base.is_empty() {
+        p.url()
+    } else {
+        p.web_base.clone()
+    };
     let endpoint = match (p.provider.as_str(), p.host.as_str()) {
         ("github", "github.com") => "https://api.github.com/user".into(),
-        ("github", host) => format!("https://{host}/api/v3/user"),
-        ("gitlab", host) => format!("https://{host}/api/v4/user"),
+        ("github", _) => format!("{base}/api/v3/user"),
+        ("gitlab", _) => format!("{base}/api/v4/user"),
+        ("gitee", _) => format!("{base}/api/v5/user"),
+        ("gitcode", "gitcode.com") => "https://api.gitcode.com/api/v5/user".into(),
+        ("gitea" | "forgejo", _) => format!("{base}/api/v1/user"),
         ("bitbucket", "bitbucket.org") => "https://api.bitbucket.org/2.0/user".into(),
         ("azure", "dev.azure.com") => {
             format!("https://dev.azure.com/{}/_apis/connectionData", p.org)
@@ -319,7 +372,10 @@ fn identity(p: &Profile, secret: &str) -> Option<serde_json::Value> {
 }
 fn fill_identity(p: &mut Profile, user: String, data: &serde_json::Value) -> Result<()> {
     let login = public_field(data, &["login", "username", "nickname"]);
-    p.account = if user.is_empty() || p.provider == "gitlab" {
+    p.account = if user.is_empty()
+        || p.provider == "gitlab"
+        || (p.generic_oauth() && user.eq_ignore_ascii_case("oauth"))
+    {
         login.unwrap_or(user)
     } else {
         user
@@ -352,6 +408,7 @@ fn fill_identity(p: &mut Profile, user: String, data: &serde_json::Value) -> Res
 pub fn authorize(p: &mut Profile) -> Result<Grant> {
     p.validate_connection()?;
     std::fs::create_dir_all(config_dir())?;
+    oauth_ready(p)?;
     println!("{}", tr!("waiting", p.host.as_str()));
     let (user, password) = invoke(p, "get", None)?;
     let data = identity(p, &password).unwrap_or_default();
@@ -379,6 +436,7 @@ pub fn login(p: &Profile) -> Result<()> {
     manager()?;
     std::fs::create_dir_all(config_dir())?;
     let password = if p.mode == "browser" {
+        oauth_ready(p)?;
         println!("{}", tr!("waiting", p.host.as_str()));
         invoke(p, "get", None)?.1
     } else {
@@ -392,6 +450,7 @@ pub fn api_secret(p: &Profile, once: bool) -> Result<Secret> {
         println!("{}", t("token_once"));
         secret()
     } else {
+        oauth_ready(p)?;
         Ok(invoke(p, "get", None)?.1)
     }
 }

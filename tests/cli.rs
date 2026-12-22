@@ -152,7 +152,7 @@ fn wizard_shortcuts_stable_ids_and_columns() {
     s.invoke(
         GITS,
         &["add"],
-        "2\n1\n3\nli\n小李\nli@example.org\n公司\n",
+        "2\n1\n4\nli\n小李\nli@example.org\n公司\n",
         true,
     );
     s.add("bob");
@@ -364,7 +364,7 @@ fn hosted_skips_address_self_hosted_prompts() {
     let custom = s.invoke(
         GITS,
         &["add"],
-        "4\n2\n4\ngit.example.org\nbob\n\nb@c\n\n",
+        "4\n2\ngit.example.org\n4\nbob\n\nb@c\n\n",
         true,
     );
     assert!(custom.contains("仓库服务器") && custom.contains("git.example.org"));
@@ -390,7 +390,7 @@ fi"#,
     let out = s.invoke(
         GITS,
         &["add"],
-        "1\n2\n2\n127.0.0.1:1\nAlice\nme@example.org\nwork\n",
+        "1\n2\n127.0.0.1:1\n2\nAlice\nme@example.org\nwork\n",
         true,
     );
     assert!(
@@ -576,4 +576,88 @@ fn auto_import_uses_host_helpers_deduplicates_and_keeps_notes() {
     assert!(updated.contains("manual note"));
     assert_eq!(updated.lines().count(), 4);
     assert!(!updated.contains("alice@example.org"));
+}
+
+#[test]
+fn every_platform_has_fixed_numbers_and_correct_address_order() {
+    for id in 1..=11 {
+        let s = Sandbox::new();
+        let hosted = matches!(id, 1 | 2 | 3 | 4 | 5 | 8 | 10);
+        let custom = matches!(id, 6 | 11);
+        let mut answers = format!("{id}\n");
+        if hosted {
+            answers.push_str("1\n");
+        }
+        if custom {
+            answers.push_str("git.example.org\n");
+        }
+        answers.push_str("4\nalice\n\na@b\n\n");
+        let output = s.invoke(GITS, &["add"], &answers, true);
+        assert_eq!(
+            output.contains("官方托管") || output.contains("Codeberg"),
+            hosted
+        );
+        assert_eq!(output.contains("仓库服务器"), custom);
+        for title in [
+            "1. 账号密码 / Token",
+            "2. 浏览器授权",
+            "3. SSH 私钥",
+            "4. 已有 Git 凭证",
+        ] {
+            assert!(output.contains(title), "{id} {output}");
+        }
+        if hosted {
+            let custom = s.invoke(
+                GITS,
+                &["add"],
+                &format!("{id}\n2\nhttps://git.example.org:8443/team\n4\nalice\n\na@b\n\n"),
+                true,
+            );
+            assert!(custom.find("仓库服务器").unwrap() < custom.find("认证方式").unwrap());
+            let db = fs::read_to_string(s.dir().join("git-switch/accounts.json")).unwrap();
+            assert!(db.contains("https://git.example.org:8443/team"));
+        }
+    }
+}
+#[test]
+fn generic_browser_auth_never_falls_back_to_a_password() {
+    let s = Sandbox::new();
+    let out = s.invoke(GITS, &["-a"], "2\n1\n2\n", false);
+    assert!(out.contains("oauthClientId") && !out.contains("账号 >"));
+    assert!(!s.dir().join("git-switch/accounts.json").exists());
+}
+#[cfg(unix)]
+#[test]
+fn generic_oauth_respects_host_specific_configuration() {
+    let s = Sandbox::new();
+    s.executable(
+        "git-credential-manager",
+        r#"cat >/dev/null
+test "$GCM_PROVIDER" = generic || exit 1
+if test "$1" = get; then echo username=alice; echo password=simulated; fi"#,
+    );
+    for key in [
+        "oauthClientId",
+        "oauthTokenEndpoint",
+        "oauthAuthorizeEndpoint",
+    ] {
+        s.git(&[
+            "config",
+            "--global",
+            &format!("credential.https://127.0.0.1:1.{key}"),
+            "configured",
+        ]);
+    }
+    let out = s.invoke(
+        GITS,
+        &["-a"],
+        "2\n2\nhttps://127.0.0.1:1\n2\nAlice\na@b\n\n",
+        true,
+    );
+    assert!(out.contains("alice") && !out.contains("simulated"));
+    assert!(
+        !fs::read_to_string(s.dir().join("git-switch/accounts.json"))
+            .unwrap()
+            .contains("simulated")
+    );
 }

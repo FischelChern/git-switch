@@ -48,6 +48,44 @@ pub fn server(raw: &str, mode: &str) -> Result<(String, String)> {
         endpoint(raw, mode)
     }
 }
+// 自建服务的 Web 基址可以带端口和上下文路径，SSH 连接使用独立端口。
+pub fn connection(raw: &str, mode: &str, custom: bool) -> Result<(String, String, String)> {
+    if custom && (raw.starts_with("https://") || raw.starts_with("http://")) {
+        let url = url::Url::parse(raw).map_err(|_| anyhow!("{}", t("bad_host")))?;
+        ensure!(
+            url.username().is_empty()
+                && url.password().is_none()
+                && url.fragment().is_none()
+                && url.query().is_none()
+                && !raw.contains(char::is_whitespace),
+            "{}",
+            t("host_only")
+        );
+        let domain = url.host_str().ok_or_else(|| anyhow!("{}", t("bad_host")))?;
+        let server = match url.port() {
+            Some(port) => format!("{domain}:{port}"),
+            None => domain.to_string(),
+        };
+        let path = url.path().trim_end_matches('/');
+        let path = if path.ends_with(".git") { "" } else { path };
+        let web = format!("{}://{server}{path}", url.scheme());
+        let (scheme, host) = if mode == "ssh" {
+            endpoint(domain, mode)?
+        } else {
+            endpoint(&format!("{}://{server}", url.scheme()), mode)?
+        };
+        let base = if !path.is_empty()
+            || mode == "ssh" && (url.port().is_some() || url.scheme() == "http")
+        {
+            web
+        } else {
+            String::new()
+        };
+        return Ok((scheme, host, base));
+    }
+    let (scheme, host) = server(raw, mode)?;
+    Ok((scheme, host, String::new()))
+}
 pub fn normalize(host: &str, provider: &str, mode: &str) -> String {
     if provider == "azure" && matches!(host, "dev.azure.com" | "ssh.dev.azure.com") {
         if mode == "ssh" {
@@ -55,6 +93,12 @@ pub fn normalize(host: &str, provider: &str, mode: &str) -> String {
         } else {
             "dev.azure.com".into()
         }
+    } else if provider == "bitbucket"
+        && mode == "ssh"
+        && host != "bitbucket.org"
+        && !host.contains(':')
+    {
+        format!("{host}:7999")
     } else if provider == "gitblit" && mode == "ssh" && !host.contains(':') {
         format!("{host}:29418")
     } else {
@@ -109,6 +153,15 @@ pub fn target(raw: &str, p: &Profile) -> Result<String> {
     } = parse(raw)?;
     let mut path = path.to_string();
     let ssh = p.mode == "ssh";
+    let prefix = p
+        .web_base
+        .split_once("://")
+        .and_then(|(_, tail)| tail.split_once('/'))
+        .map(|(_, rest)| format!("{rest}/"))
+        .unwrap_or_default();
+    if scheme != "ssh" && ssh && !prefix.is_empty() {
+        path = path.strip_prefix(&prefix).unwrap_or(&path).into();
+    }
     if p.provider == "azure" && matches!(host.as_str(), "dev.azure.com" | "ssh.dev.azure.com") {
         let parts: Vec<_> = path.split('/').collect();
         let (org, project, repo) = match parts.as_slice() {
@@ -127,12 +180,17 @@ pub fn target(raw: &str, p: &Profile) -> Result<String> {
             format!("{org}/{project}/_git/{repo}")
         };
         host = normalize(&host, &p.provider, &p.mode);
-    } else if p.provider == "gitblit" {
+    } else if p.provider == "gitblit" || (p.provider == "bitbucket" && p.host != "bitbucket.org") {
+        let segment = if p.provider == "gitblit" {
+            "r/"
+        } else {
+            "scm/"
+        };
         if scheme == "ssh" && !ssh {
-            path = format!("r/{path}");
+            path = format!("{segment}{path}");
         }
         if scheme != "ssh" && ssh {
-            path = path.strip_prefix("r/").unwrap_or(&path).into();
+            path = path.strip_prefix(segment).unwrap_or(&path).into();
         }
     } else if p.provider == "sourceforge" {
         path = path.trim_start_matches('/').into();
@@ -158,6 +216,9 @@ pub fn target(raw: &str, p: &Profile) -> Result<String> {
     }
     if scheme == p.protocol && (user.is_empty() || user == p.login_name()) {
         return Ok(raw.into());
+    }
+    if scheme == "ssh" && !prefix.is_empty() {
+        path = format!("{prefix}{path}");
     }
     Ok(format!("{}/{path}", p.url()))
 }

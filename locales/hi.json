@@ -56,7 +56,7 @@
   "reset": "पिछली सेटिंग्स बहाल करें",
   "version": "संस्करण दिखाएँ",
   "help_note": "gits add -h देखें। कमांड या URL में पासवर्ड या टोकन न डालें।",
-  "password": "पासवर्ड / टोकन",
+  "password": "खाते का पासवर्ड / टोकन",
   "browser": "ब्राउज़र से साइन इन",
   "ssh_key": "SSH निजी कुंजी",
   "existing": "मौजूदा Git क्रेडेंशियल",
@@ -111,7 +111,6 @@
   "bad_ssh_user": "SSH उपयोगकर्ता अमान्य।",
   "bad_key": "पठनीय SSH निजी कुंजी चुनें। पथ में % और $ न रखें।",
   "bad_provider": "अज्ञात Git सेवा।",
-  "no_browser": "टोकन, SSH या मौजूदा क्रेडेंशियल चुनें।",
   "bad_profiles": "प्रोफ़ाइल क्षतिग्रस्त है। {0} जाँचें। फ़ाइल नहीं बदली।",
   "unknown_id": "क्रमांक नहीं मिला। gits list चलाएँ।",
   "profiles_changed": "खाते बदल गए हैं। फिर प्रयास करें।",
@@ -182,5 +181,7 @@
   "host": "सर्वर",
   "pending_account": "पुष्टि बाकी",
   "finish_import": "अधूरा प्रोफ़ाइल। खाते की पुष्टि करने के लिए gits -u {0} चलाएँ।",
-  "imported": "gits list में सिंक किया गया। gits -u ID से खाते पूरे करें।"
+  "imported": "gits list में सिंक किया गया। gits -u ID से खाते पूरे करें।",
+  "oauth_setup": "{0} पर GCM OAuth उपलब्ध या कॉन्फ़िगर नहीं है। oauthClientId, oauthAuthorizeEndpoint और oauthTokenEndpoint सेट करें या 1, 3, 4 चुनें।",
+  "gitlab_setup": "{0} के लिए gitLabDevClientId सेट करें या दूसरा तरीका चुनें।"
 }

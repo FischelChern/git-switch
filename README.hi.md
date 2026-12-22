@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` खाते का पासवर्ड / टोकन · `2` ब्राउज़र से साइन इन · `3` SSH निजी कुंजी · `4` मौजूदा Git क्रेडेंशियल
+
 GitHub, GitLab, Bitbucket और Azure DevOps में ब्राउज़र से साइन इन करने के लिए [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) इस्तेमाल होता है। निजी सर्वर पर OAuth सेट करना पड़ सकता है। पासवर्ड और टोकन के लिए GCM और सिस्टम का क्रेडेंशियल स्टोर चाहिए। Linux पर Secret Service चाहिए। SSH मौजूदा निजी कुंजी का पथ लेता है। पुराने क्रेडेंशियल के लिए Git का सहायक इस्तेमाल होता है।
+
+अपने सर्वर के लिए पहले URL दें, जैसे `https://git.example.org:8443/git`। अलग SSH पोर्ट के लिए `ssh://git.example.org:2222` दें। बाकी सेवाओं में ब्राउज़र लॉगिन के लिए सर्वर का समर्थन और [GCM OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) कॉन्फ़िगरेशन आवश्यक है।
 
 स्थानीय सेटिंग्स को वैश्विक सेटिंग्स पर प्राथमिकता मिलती है। एक रिपॉज़िटरी के worktree सेटिंग्स साझा करते हैं। पुष्टि से पहले URL जाँचें। HTTP क्रेडेंशियल बिना एन्क्रिप्शन भेजता है। HTTPS चुनें। खाता बदलने के बाद संबंधित रिपॉज़िटरी में उसे फिर चुनें।
 

@@ -56,7 +56,7 @@
   "reset": "恢复绑定前的配置",
   "version": "显示版本",
   "help_note": "使用 gits add -h 查看参数。不要在命令或地址中填写密码或 Token。",
-  "password": "密码 / Token",
+  "password": "账号密码 / Token",
   "browser": "浏览器授权",
   "ssh_key": "SSH 私钥",
   "existing": "已有 Git 凭证",
@@ -111,7 +111,6 @@
   "bad_ssh_user": "SSH 用户无效。",
   "bad_key": "请选择可读的 SSH 私钥，路径不能含 % 或 $。",
   "bad_provider": "未知 Git 服务。",
-  "no_browser": "此平台请使用 Token、SSH 或已有凭证。",
   "bad_profiles": "账号档案损坏，请检查 {0}。原文件未覆盖。",
   "unknown_id": "找不到这个编号，请运行 gits list。",
   "profiles_changed": "账号列表已在别处修改，请重试。",
@@ -182,5 +181,7 @@
   "host": "服务器",
   "pending_account": "待确认",
   "finish_import": "仅识别到部分信息，请运行 gits -u {0} 补充账号和认证方式。",
-  "imported": "已同步到 gits list。待确认的账号可用 gits -u 编号 补全。"
+  "imported": "已同步到 gits list。待确认的账号可用 gits -u 编号 补全。",
+  "oauth_setup": "{0} 尚未配置 GCM 通用 OAuth 或不支持该方式。请配置 oauthClientId、oauthAuthorizeEndpoint、oauthTokenEndpoint，或选择 1、3、4。",
+  "gitlab_setup": "请为 {0} 配置 GitLab OAuth 的 gitLabDevClientId，或选择其他登录方式。"
 }

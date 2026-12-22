@@ -56,7 +56,7 @@
   "reset": "Restore previous configuration",
   "version": "Show version",
   "help_note": "See gits add -h. Keep secrets out of commands and URLs.",
-  "password": "Password / token",
+  "password": "Account password / token",
   "browser": "Browser sign-in",
   "ssh_key": "SSH private key",
   "existing": "Existing Git credentials",
@@ -111,7 +111,6 @@
   "bad_ssh_user": "Invalid SSH user.",
   "bad_key": "Choose a readable SSH private key. Avoid % and $ in the path.",
   "bad_provider": "Unknown Git service.",
-  "no_browser": "Use a token, SSH or existing credentials.",
   "bad_profiles": "Damaged profiles. Check {0}. File unchanged.",
   "unknown_id": "Unknown ID. Run gits list.",
   "profiles_changed": "Accounts changed elsewhere. Retry.",
@@ -182,5 +181,7 @@
   "host": "Server",
   "pending_account": "Unconfirmed",
   "finish_import": "Incomplete identity. Run gits -u {0} to confirm the account and authentication method.",
-  "imported": "Synced to gits list. Complete unconfirmed accounts with gits -u ID."
+  "imported": "Synced to gits list. Complete unconfirmed accounts with gits -u ID.",
+  "oauth_setup": "Generic GCM OAuth is missing or unsupported at {0}. Configure oauthClientId, oauthAuthorizeEndpoint and oauthTokenEndpoint or choose 1, 3 or 4.",
+  "gitlab_setup": "Configure GitLab OAuth gitLabDevClientId for {0} or choose another method."
 }

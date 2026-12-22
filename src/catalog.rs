@@ -118,11 +118,12 @@ fn authorization(p: &Profile, once: bool) -> Result<HeaderValue> {
     let basic = p.provider == "gitblit"
         || (matches!(p.provider.as_str(), "azure" | "bitbucket") && (p.mode != "browser" || once));
     let value = if basic {
-        let user = if p.provider == "bitbucket" && !p.account.contains('@') {
-            &p.email
-        } else {
-            &p.account
-        };
+        let user =
+            if p.provider == "bitbucket" && p.host == "bitbucket.org" && !p.account.contains('@') {
+                &p.email
+            } else {
+                &p.account
+            };
         format!(
             "Basic {}",
             STANDARD.encode(format!("{}:{}", user, secret.as_str()))
@@ -133,7 +134,9 @@ fn authorization(p: &Profile, once: bool) -> Result<HeaderValue> {
             "{}",
             t("bad_secret")
         );
-        let scheme = if matches!(p.provider.as_str(), "gitea" | "forgejo") {
+        let scheme = if matches!(p.provider.as_str(), "gitea" | "forgejo")
+            && (p.mode != "browser" || once)
+        {
             "token"
         } else {
             "Bearer"
@@ -156,10 +159,18 @@ impl Api {
         } else {
             "https"
         };
-        let origin = format!("{scheme}://{}", api_host(p, port)?);
+        let origin = if !p.web_base.is_empty() && port.is_none() {
+            p.web_base.clone()
+        } else {
+            format!("{scheme}://{}", api_host(p, port)?)
+        };
+        let local = url::Url::parse(&origin)?
+            .host_str()
+            .is_some_and(|v| matches!(v, "127.0.0.1" | "localhost" | "[::1]"));
         let mut headers = HeaderMap::new();
         headers.insert(AUTHORIZATION, authorization(p, once)?);
-        let http = Client::builder()
+        let builder = Client::builder();
+        let http = if local { builder.no_proxy() } else { builder }
             .default_headers(headers)
             .redirect(Policy::none())
             .timeout(Duration::from_secs(30))
@@ -292,6 +303,48 @@ fn collect(api: &Api, p: &Profile, org: &str) -> Result<Vec<(String, Info)>> {
             Ok(())
         };
     match p.provider.as_str() {
+        "bitbucket" if p.host != "bitbucket.org" => {
+            // Data Center 与 Cloud 使用不同的路径、分页格式和克隆地址。
+            let mut start = 0;
+            loop {
+                let data = api
+                    .get(&format!(
+                        "/rest/api/latest/repos?permission=REPO_READ&limit=100&start={start}"
+                    ))?
+                    .0;
+                for row in array(&data["values"])? {
+                    let project = string(&row["project"]["key"])?;
+                    let slug = string(&row["slug"])?;
+                    let name = format!("{project}/{slug}");
+                    let vis = match row["public"].as_bool() {
+                        Some(true) => "public",
+                        Some(false) => "private",
+                        None => "unknown",
+                    };
+                    let owner = if let Some(login) = project.strip_prefix('~') {
+                        if login.eq_ignore_ascii_case(&p.account) {
+                            "personal"
+                        } else {
+                            "collaborator"
+                        }
+                    } else {
+                        "team"
+                    };
+                    let href = array(&row["links"]["clone"])?
+                        .iter()
+                        .find(|link| (link["name"] == "ssh") == (p.mode == "ssh"))
+                        .ok_or_else(invalid)?;
+                    add(&name, string(&href["href"])?, owner, vis)?;
+                }
+                if data["isLastPage"] == true {
+                    break;
+                }
+                start = data["nextPageStart"]
+                    .as_u64()
+                    .filter(|n| *n > start)
+                    .ok_or_else(|| anyhow!("{}", t("page_error")))?;
+            }
+        }
         "bitbucket" => {
             for item in api.bitbucket("/2.0/user/workspaces?pagelen=100")? {
                 let slug = encode(string(&item["workspace"]["slug"])?);
@@ -384,7 +437,12 @@ fn collect(api: &Api, p: &Profile, org: &str) -> Result<Vec<(String, Info)>> {
                     } else {
                         &["clone_url", "http_url_to_repo", "html_url"]
                     };
-                    let fallback = format!("{}/{name}.git", p.url());
+                    let base = if p.web_base.is_empty() || p.mode == "ssh" {
+                        p.url()
+                    } else {
+                        p.web_base.clone()
+                    };
+                    let fallback = format!("{base}/{name}.git");
                     let url = fields
                         .iter()
                         .find_map(|key| row[*key].as_str().filter(|v| !v.is_empty()))
@@ -595,6 +653,22 @@ mod tests {
             assert_eq!(result.len(), 1, "{provider}");
             assert!(!result[0].0.contains('@'));
         }
+    }
+    #[test]
+    fn bitbucket_datacenter_catalog() {
+        let p = profile("bitbucket", "git.example.org");
+        let (api, handle) = fixture(vec![
+            (
+                "/rest/api/latest/repos?",
+                json!({"values":[{"project":{"key":"A"},"slug":"demo","public":false,"links":{"clone":[{"name":"http","href":"https://git.example.org/scm/A/demo.git"}]}}],"isLastPage":false,"nextPageStart":6}),
+                "",
+            ),
+            ("start=6", json!({"values":[],"isLastPage":true}), ""),
+        ]);
+        let out = collect(&api, &p, "").unwrap();
+        handle.join().unwrap();
+        assert_eq!(out[0].1.name, "A/demo");
+        assert_eq!(out[0].1.visibility, "private");
     }
     #[test]
     fn reject_foreign_urls_and_pagination() {

@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` 账号密码 / Token · `2` 浏览器授权 · `3` SSH 私钥 · `4` 已有 Git 凭证
+
 GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）完成。自建服务可能需要配置 OAuth。密码或 Token 登录也需 GCM 和系统凭证库，Linux 需 Secret Service。SSH 只引用现有私钥路径。已有凭证模式复用 Git 助手。
+
+官方托管自动使用平台地址。自建服务先填网址，再选认证方式。Web 地址可带端口和部署路径，如 `https://git.example.org:8443/git`。非标准 SSH 端口可填 `ssh://git.example.org:2222`。其他主机的浏览器授权需要服务端支持并配置 [GCM 通用 OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md)。缺少配置会停止授权，不会改用密码。
 
 仓库设置优先于全局设置，同仓库的 worktree 共享配置。确认前请核对远程地址。HTTP 会明文传输凭证，建议使用 HTTPS。编辑账号后，在需要更新的仓库重新选择编号。
 
@@ -99,17 +103,17 @@ npm uninstall -g @fischelchern/git-switch
 
 | 托管平台 | 参数 | 服务器 | 浏览器授权 |
 | --- | --- | --- | --- |
-| GitHub | github | github.com | 支持 |
-| Gitee | gitee | gitee.com | 使用 Token、SSH 或已有凭证 |
-| Gitea | gitea | gitea.com 或自建域名 | 使用 Token、SSH 或已有凭证 |
-| GitLab | gitlab | gitlab.com 或自建域名 | 支持 |
-| Bitbucket | bitbucket | bitbucket.org | 支持 |
-| Gitblit | gitblit | 自建域名 | 使用 Token、SSH 或已有凭证 |
+| GitHub | github | github.com 或 [GitHub Enterprise Server](https://docs.github.com/en/enterprise-server@latest/admin/overview/about-github-enterprise-server) | GCM，企业实例依服务器设置 |
+| Gitee | gitee | gitee.com 或 [Gitee 私有化](https://next.gitee.com/professional) | 需实例支持并配置通用 OAuth |
+| Gitea | gitea | gitea.com 或自建域名 | 需实例支持并配置通用 OAuth |
+| GitLab | gitlab | gitlab.com 或自建域名 | 自建实例需配置 [gitLabDevClientId](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/gitlab.md) |
+| Bitbucket | bitbucket | bitbucket.org 或 Data Center | 云端内置，自建需兼容通用 OAuth |
+| Gitblit | gitblit | 自建域名 | 需实例支持并配置通用 OAuth |
 | SourceForge | sourceforge | git.code.sf.net | 使用服务器允许的 Git 认证方式，推送建议用 SSH |
-| Azure DevOps | azure | dev.azure.com / ssh.dev.azure.com | 支持，需填组织名 |
-| GitCode | gitcode | gitcode.com | 使用 Token、SSH 或已有凭证 |
-| Forgejo | forgejo | Codeberg 或自建域名 | 使用 Token、SSH 或已有凭证 |
-| 其他 Git 服务 | custom | 自定义域名和端口 | 使用 Token、SSH 或已有凭证 |
+| Azure DevOps | azure | dev.azure.com 或 Azure DevOps Server | 云端需填组织名，自建需兼容通用 OAuth |
+| GitCode | gitcode | gitcode.com | 需实例支持并配置通用 OAuth |
+| Forgejo | forgejo | Codeberg 或自建域名 | 需实例支持并配置通用 OAuth |
+| 其他 Git 服务 | custom | 自定义域名和端口 | 需实例支持并配置通用 OAuth |
 
 - **密码 / Token** 使用 `--mode token`。按平台要求填写 Git 的认证用户名和 Token。部分服务已停用账号密码，权限和有效期由服务器决定。保存时不会发起远程读写。
 - **浏览器** 使用 `--mode browser`，通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/environment.md) 授权。请在浏览器里核对选择的账号，GitLab 返回通用认证用户名 `oauth2`，工具无法从该字段核对实际用户。自建实例可能需要管理员配置 OAuth 应用。Azure DevOps 需提供 `--org`，例如 `--org contoso`。删除本地档案不会撤销服务端授权或清除操作系统共享的单点登录。

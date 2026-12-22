@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` 帳號密碼 / Token · `2` 瀏覽器授權 · `3` SSH 私鑰 · `4` 現有 Git 憑證
+
 GitHub、GitLab、Bitbucket、Azure DevOps 的瀏覽器登入使用 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）。自架服務可能需要設定 OAuth。密碼或 Token 也需要 GCM 和系統憑證庫，Linux 需要 Secret Service。SSH 只引用現有私鑰路徑。現有憑證模式會沿用 Git 憑證助手。
+
+官方託管自動使用平台位址。自架服務請先輸入網址，再選認證方式。網址可含連接埠和部署路徑，例如 `https://git.example.org:8443/git`。非標準 SSH 連接埠可填 `ssh://git.example.org:2222`。其他主機的瀏覽器授權需要伺服器支援並設定 [GCM 通用 OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md)。設定不足時會停止授權。
 
 儲存庫設定優先於全域設定。同一儲存庫的 worktree 共用設定。確認前請核對遠端網址。HTTP 會以明文傳送憑證，建議使用 HTTPS。編輯帳號後請在相關儲存庫重新選擇編號。
 

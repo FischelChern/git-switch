@@ -75,7 +75,11 @@ gits 1 -c https://github.com/FischelChern/git-switch.git git-switch-dev
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
+`1` كلمة مرور الحساب / رمز · `2` الدخول بالمتصفح · `3` مفتاح SSH خاص · `4` بيانات Git الحالية
+
 يستخدم تسجيل الدخول بالمتصفح [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) ‏(GCM) على GitHub وGitLab وBitbucket وAzure DevOps. قد يتطلب الخادم الخاص إعداد OAuth. تحتاج كلمات المرور والرموز إلى GCM ومخزن بيانات النظام، مع Secret Service على Linux. يستخدم SSH مسار المفتاح الخاص الموجود. تستخدم بيانات الدخول الحالية مساعد Git المضبوط مسبقًا.
+
+للخادم الخاص أدخل العنوان أولًا مثل `https://git.example.org:8443/git`. لمنفذ SSH مخصص استخدم `ssh://git.example.org:2222`. تتطلب الخدمات الأخرى خادمًا متوافقًا وإعداد [OAuth العام في GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) للدخول عبر المتصفح.
 
 تتقدم الإعدادات المحلية على العامة وتشترك أشجار العمل في إعدادات المستودع. راجع الرابط قبل التأكيد. يرسل HTTP بيانات الدخول بلا تشفير. استخدم HTTPS. بعد تعديل حساب أعد اختياره في المستودعات المعنية.
 

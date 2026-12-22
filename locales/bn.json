@@ -56,7 +56,7 @@
   "reset": "আগের সেটিংস ফেরান",
   "version": "সংস্করণ দেখুন",
   "help_note": "gits add -h দেখুন। কমান্ড বা URL-এ গোপন তথ্য দেবেন না।",
-  "password": "পাসওয়ার্ড / টোকেন",
+  "password": "অ্যাকাউন্টের পাসওয়ার্ড / টোকেন",
   "browser": "ব্রাউজারে লগইন",
   "ssh_key": "SSH ব্যক্তিগত কী",
   "existing": "বিদ্যমান Git লগইন তথ্য",
@@ -111,7 +111,6 @@
   "bad_ssh_user": "SSH ব্যবহারকারী ভুল।",
   "bad_key": "পাঠযোগ্য SSH ব্যক্তিগত কী বাছুন। পাথে % বা $ দেবেন না।",
   "bad_provider": "অজানা Git সেবা।",
-  "no_browser": "টোকেন, SSH বা বিদ্যমান লগইন তথ্য ব্যবহার করুন।",
   "bad_profiles": "প্রোফাইল ক্ষতিগ্রস্ত। {0} দেখুন। ফাইল বদলায়নি।",
   "unknown_id": "নম্বর পাওয়া যায়নি। gits list চালান।",
   "profiles_changed": "অ্যাকাউন্ট বদলেছে। আবার চেষ্টা করুন।",
@@ -182,5 +181,7 @@
   "host": "সার্ভার",
   "pending_account": "নিশ্চিত করা বাকি",
   "finish_import": "অসম্পূর্ণ পরিচয়। অ্যাকাউন্ট নিশ্চিত করতে gits -u {0} চালান।",
-  "imported": "gits list-এ যোগ হয়েছে। gits -u ID দিয়ে তথ্য পূরণ করুন।"
+  "imported": "gits list-এ যোগ হয়েছে। gits -u ID দিয়ে তথ্য পূরণ করুন।",
+  "oauth_setup": "{0}-এ সাধারণ GCM OAuth সেট করা নেই বা সমর্থিত নয়। oauthClientId, oauthAuthorizeEndpoint ও oauthTokenEndpoint সেট করুন অথবা 1, 3, 4 বাছুন।",
+  "gitlab_setup": "{0}-এর জন্য gitLabDevClientId সেট করুন বা অন্য পদ্ধতি বেছে নিন।"
 }

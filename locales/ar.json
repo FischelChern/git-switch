@@ -56,7 +56,7 @@
   "reset": "استعادة الإعدادات السابقة",
   "version": "عرض الإصدار",
   "help_note": "راجع gits add -h. لا تضع أسرارًا في الأوامر أو الروابط.",
-  "password": "كلمة مرور / رمز",
+  "password": "كلمة مرور الحساب / رمز",
   "browser": "الدخول بالمتصفح",
   "ssh_key": "مفتاح SSH خاص",
   "existing": "بيانات Git الحالية",
@@ -111,7 +111,6 @@
   "bad_ssh_user": "مستخدم SSH غير صالح.",
   "bad_key": "اختر مفتاح SSH خاصًا مقروءًا دون % أو $ في المسار.",
   "bad_provider": "خدمة Git غير معروفة.",
-  "no_browser": "استخدم رمزًا أو SSH أو بيانات الدخول الحالية.",
   "bad_profiles": "ملفات الحساب تالفة. تحقق من {0}. لم يتغير الملف.",
   "unknown_id": "رقم غير معروف. شغّل gits list.",
   "profiles_changed": "تغيّرت الحسابات. أعد المحاولة.",
@@ -182,5 +181,7 @@
   "host": "الخادم",
   "pending_account": "بانتظار التأكيد",
   "finish_import": "هوية غير مكتملة. شغّل gits -u {0} لتأكيد الحساب.",
-  "imported": "تمت المزامنة مع gits list. أكمل الحسابات عبر gits -u ID."
+  "imported": "تمت المزامنة مع gits list. أكمل الحسابات عبر gits -u ID.",
+  "oauth_setup": "إعداد OAuth العام في GCM مفقود أو غير مدعوم على {0}. اضبط oauthClientId وoauthAuthorizeEndpoint وoauthTokenEndpoint أو اختر 1 أو 3 أو 4.",
+  "gitlab_setup": "اضبط gitLabDevClientId على {0} أو اختر طريقة أخرى."
 }
