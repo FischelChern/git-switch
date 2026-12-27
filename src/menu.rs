@@ -1,14 +1,17 @@
-use crate::{i18n::t, input, line};
+use crate::{
+    i18n::t,
+    input, line,
+    ui::{self, Grid, Tone},
+};
 use anyhow::{anyhow, Result};
 use crossterm::{
-    cursor::{Hide, MoveToColumn, MoveUp, Show},
+    cursor::{Hide, MoveTo, Show},
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     execute, queue,
-    style::{Attribute, SetAttribute},
-    terminal::{self, Clear, ClearType},
+    terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
 use std::io::{self, IsTerminal, Write};
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use unicode_width::UnicodeWidthStr;
 
 pub struct RawMode;
 pub fn raw() -> Result<RawMode> {
@@ -18,9 +21,6 @@ pub fn raw() -> Result<RawMode> {
 impl Drop for RawMode {
     fn drop(&mut self) {
         let _ = terminal::disable_raw_mode();
-        if io::stdout().is_terminal() {
-            let _ = execute!(io::stdout(), SetAttribute(Attribute::Reset), Show);
-        }
     }
 }
 pub fn interactive() -> bool {
@@ -101,88 +101,160 @@ impl Selection {
     }
 }
 
-pub(crate) fn fit(value: &str, cols: usize) -> String {
-    if value.width() <= cols {
-        return value.into();
-    }
-    let mut width = 1;
-    let mut text = String::new();
-    for c in value.chars() {
-        width += c.width().unwrap_or(0);
-        if width > cols {
-            break;
-        }
-        text.push(c);
-    }
-    text.push('…');
-    text
+enum Items<'a> {
+    Options(&'a [String]),
+    Table {
+        rows: &'a [Vec<String>],
+        grid: Grid,
+        hide: &'a [usize],
+    },
 }
 
-fn draw(items: &[String], sel: &Selection, previous: u16, editable: bool) -> Result<u16> {
-    let mut out = io::stdout().lock();
-    let (width, height) = terminal::size().unwrap_or((100, 24));
-    let cols = if width < 8 { 100 } else { width as usize - 1 };
-    let lines = items
-        .len()
-        .min(if height < 4 { 16 } else { height as usize - 3 });
-    let selected = sel.position();
-    let top = selected
-        .unwrap_or(sel.index)
-        .saturating_sub(lines / 2)
-        .min(items.len() - lines);
-    if previous > 0 {
-        queue!(
-            out,
-            MoveUp(previous),
-            MoveToColumn(0),
-            Clear(ClearType::FromCursorDown)
-        )?;
-    }
-    for (index, title) in items.iter().enumerate().skip(top).take(lines) {
-        let active = selected == Some(index);
-        if active {
-            queue!(out, SetAttribute(Attribute::Reverse))?;
+impl Items<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Self::Options(items) => items.len(),
+            Self::Table { rows, .. } => rows.len() - 1,
         }
-        let label = format!(
-            " {} {:>2}. {} ",
-            if active { "›" } else { " " },
-            index + 1,
-            title
-        );
-        write!(out, "{}", fit(&label, cols))?;
-        queue!(out, SetAttribute(Attribute::Reset))?;
-        write!(out, "\r\n")?;
     }
-    let count = if lines < items.len() {
-        format!(" [{}–{}/{}]", top + 1, top + lines, items.len())
-    } else {
-        String::new()
-    };
-    let hint = t(if sel.invalid {
-        "menu_number"
+}
+
+fn footer(sel: &Selection, editable: bool, cols: usize) -> String {
+    let hint = if sel.invalid {
+        t("menu_number")
     } else if editable {
-        "account_keys"
+        t("account_keys")
     } else {
-        "keys"
-    });
-    write!(
-        out,
-        "{}",
-        fit(&format!(" > {}  {}{}", sel.input, hint, count), cols)
-    )?;
-    out.flush()?;
-    Ok(lines as u16)
+        t("keys")
+    };
+    let input = if sel.input.is_empty() {
+        String::new()
+    } else {
+        format!("> {}  ", sel.input)
+    };
+    let free = cols.saturating_sub(input.width() + 2);
+    let hint = if !sel.invalid && hint.width() > free {
+        if editable {
+            "↑↓  0–9  ↵  U  D  Esc"
+        } else {
+            "↑↓  0–9  ↵  Esc"
+        }
+    } else {
+        hint
+    };
+    let tone = if sel.invalid {
+        Tone::Warning
+    } else {
+        Tone::Muted
+    };
+    format!(
+        "  {}{}",
+        Tone::Accent.paint(&ui::fit(&input, cols.saturating_sub(2))),
+        tone.paint(&ui::fit(hint, free))
+    )
 }
 
-pub fn choose(items: &[String], initial: usize) -> Result<usize> {
+fn frame(
+    title: &str,
+    items: &Items<'_>,
+    sel: &Selection,
+    editable: bool,
+    cols: usize,
+    height: usize,
+) -> Vec<String> {
+    let selected = sel.position();
+    let index = selected.unwrap_or(sel.index);
+    let mut output = vec![];
+    let digits = sel.len.to_string().len().max(2);
+    let prefix = digits + 6;
+    let grid = match items {
+        Items::Table { grid, hide, .. } => Some(grid.compact(cols.saturating_sub(prefix), hide)),
+        Items::Options(_) => None,
+    };
+    if height >= 3 {
+        output.push(ui::heading(
+            title,
+            &format!("{} / {}", index + 1, sel.len),
+            cols,
+        ));
+    }
+    if let (Items::Table { rows, .. }, Some(grid)) = (items, &grid) {
+        if height >= 5 {
+            let label = ui::fit(t("number"), prefix - 2);
+            let line = format!(
+                "  {label}{}{}",
+                " ".repeat(prefix - 2 - label.width()),
+                grid.line(&rows[0])
+            );
+            output.push(Tone::Muted.paint(&ui::fit(&line, cols)));
+        }
+    }
+    let rule = height >= 7;
+    let visible = sel.len.min(
+        height
+            .saturating_sub(output.len() + 1 + usize::from(rule))
+            .max(1),
+    );
+    let top = index.saturating_sub(visible / 2).min(sel.len - visible);
+    for i in top..top + visible {
+        let active = selected == Some(i);
+        let number = format!(" {} {:>digits$}.  ", if active { "›" } else { " " }, i + 1);
+        let value = match items {
+            Items::Options(items) => ui::fit(&items[i], cols.saturating_sub(prefix)),
+            Items::Table { rows, .. } => grid.as_ref().unwrap().line(&rows[i + 1]),
+        };
+        let number = ui::fit(&number, cols);
+        output.push(if active {
+            format!(
+                "{}{}",
+                Tone::Accent.paint(&number),
+                Tone::Strong.paint(&value)
+            )
+        } else {
+            format!("{}{value}", Tone::Muted.paint(&number))
+        });
+    }
+    if rule {
+        output.push(Tone::Muted.paint(&format!("  {}", "─".repeat(cols.saturating_sub(2)))));
+    }
+    if height >= 2 {
+        output.push(footer(sel, editable, cols));
+    }
+    output
+}
+
+// 在独立的终端画面内重绘，缩放窗口时不会把折行后的旧帧留在命令历史里。
+struct Screen;
+impl Screen {
+    fn open() -> Result<Self> {
+        let screen = Self;
+        execute!(io::stdout(), EnterAlternateScreen, Hide)?;
+        Ok(screen)
+    }
+
+    fn render(&self, lines: &[String]) -> Result<()> {
+        let mut out = io::stdout().lock();
+        queue!(out, MoveTo(0, 0), Clear(ClearType::All))?;
+        write!(out, "{}", lines.join("\r\n"))?;
+        out.flush()?;
+        Ok(())
+    }
+}
+impl Drop for Screen {
+    fn drop(&mut self) {
+        let _ = execute!(io::stdout(), LeaveAlternateScreen, Show);
+    }
+}
+
+pub fn choose(title: &str, items: &[String], initial: usize) -> Result<usize> {
     if items.is_empty() {
         return Ok(0);
     }
     if !interactive() {
         for (i, title) in items.iter().enumerate() {
-            println!("  {:>2}. {title}", i + 1);
+            ui::output(format_args!("  {:>2}. {title}", i + 1))?;
         }
-        println!("   0. {}", t("back"));
+        ui::output(format_args!("   0. {}", t("back")))?;
         let input = line("")?;
         if input.is_empty() || input == "0" {
             return Ok(0);
@@ -193,32 +265,54 @@ pub fn choose(items: &[String], initial: usize) -> Result<usize> {
             .filter(|n| (1..=items.len()).contains(n))
             .ok_or_else(|| anyhow!("{}", t("menu_number")));
     }
-    Ok(match select(items, initial, false)? {
-        Action::Open(index) => index + 1,
-        Action::Back => 0,
-        Action::Edit(_) | Action::Delete(_) => unreachable!(),
-    })
+    Ok(
+        match select(title, Items::Options(items), initial, false)? {
+            Action::Open(index) => {
+                ui::chosen(format!("{title}  ·  {}", items[index].trim()));
+                index + 1
+            }
+            Action::Back => 0,
+            Action::Edit(_) | Action::Delete(_) => unreachable!(),
+        },
+    )
 }
 
-pub fn select(items: &[String], initial: usize, editable: bool) -> Result<Action> {
+pub fn table(
+    title: &str,
+    rows: &[Vec<String>],
+    initial: usize,
+    editable: bool,
+    hide: &[usize],
+) -> Result<Action> {
+    select(
+        title,
+        Items::Table {
+            rows,
+            grid: Grid::new(rows),
+            hide,
+        },
+        initial,
+        editable,
+    )
+}
+
+fn select(title: &str, items: Items<'_>, initial: usize, editable: bool) -> Result<Action> {
     let _guard = raw()?;
-    execute!(io::stdout(), Hide)?;
+    let screen = Screen::open()?;
     let mut sel = Selection {
         len: items.len(),
         index: initial,
         input: String::new(),
         invalid: false,
     };
-    let mut lines = draw(items, &sel, 0, editable)?;
-    let choice = loop {
+    loop {
+        let (cols, height) = ui::size();
+        let lines = frame(title, &items, &sel, editable, cols.min(96), height);
+        screen.render(&lines)?;
         match event::read()? {
             Event::Key(key) if key.kind != KeyEventKind::Release => {
-                if key.code == KeyCode::Esc {
-                    break Action::Back;
-                }
-                if let Err(err) = input::navigation(key) {
-                    execute!(io::stdout(), MoveToColumn(0), Clear(ClearType::CurrentLine))?;
-                    return Err(err);
+                if key.code != KeyCode::Esc {
+                    input::navigation(key)?;
                 }
                 if key
                     .modifiers
@@ -226,36 +320,67 @@ pub fn select(items: &[String], initial: usize, editable: bool) -> Result<Action
                 {
                     continue;
                 }
-                if let Some(n) = sel.action(key.code, editable) {
-                    break n;
+                if let Some(action) = sel.action(key.code, editable) {
+                    if action == Action::Back && matches!(items, Items::Table { .. }) {
+                        // 退出后保留列表快照，便于按编号执行下一条命令。
+                        drop(screen);
+                        let tail = usize::from(height >= 2) + usize::from(height >= 7);
+                        write!(
+                            io::stdout(),
+                            "{}\r\n",
+                            lines[..lines.len() - tail].join("\r\n")
+                        )?;
+                    }
+                    return Ok(action);
                 }
             }
-            Event::Resize(_, _) => {}
             _ => continue,
         }
-        lines = draw(items, &sel, lines, editable)?;
-    };
-    execute!(io::stdout(), MoveToColumn(0), Clear(ClearType::CurrentLine))?;
-    Ok(choice)
+    }
 }
 
-pub fn show_detail(load: impl FnOnce() -> Vec<String>) -> Result<()> {
+pub fn show_detail(load: impl Fn() -> Vec<String>) -> Result<()> {
     let _guard = raw()?;
-    for line in load() {
-        println!("{line}\r");
-    }
-    println!("{}\r", t("detail_keys"));
+    let screen = Screen::open()?;
+    let mut lines = load();
+    let mut top = 0usize;
     loop {
-        if let Event::Key(key) = event::read()? {
-            if key.kind == KeyEventKind::Release {
-                continue;
-            }
-            match key.code {
-                KeyCode::Esc | KeyCode::Enter => return Ok(()),
+        let (cols, height) = ui::size();
+        let page = height.saturating_sub(1).max(1);
+        let last = lines.len().saturating_sub(page);
+        top = top.min(last);
+        let end = (top + page).min(lines.len());
+        let mut view = lines[top..end].to_vec();
+        if height > 1 {
+            let hint = if last == 0 {
+                t("detail_keys").to_owned()
+            } else {
+                format!(
+                    "↑↓  {}–{end}/{}  {}",
+                    top + 1,
+                    lines.len(),
+                    t("detail_keys")
+                )
+            };
+            view.push(Tone::Muted.paint(&ui::fit(&format!("  {hint}"), cols)));
+        }
+        screen.render(&view)?;
+        match event::read()? {
+            Event::Resize(_, _) => lines = load(),
+            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+                KeyCode::Esc | KeyCode::Enter => break,
+                KeyCode::Up => top = top.saturating_sub(1),
+                KeyCode::Down => top += 1,
+                KeyCode::PageUp => top = top.saturating_sub(page),
+                KeyCode::PageDown => top += page,
+                KeyCode::Home => top = 0,
+                KeyCode::End => top = last,
                 _ => input::navigation(key)?,
-            }
+            },
+            _ => {}
         }
     }
+    Ok(())
 }
 
 #[test]

@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
-const { assetName, install, request } = require('../bin/install.cjs');
+const { assetName, install, request, needsProxy } = require('../bin/install.cjs');
 const { commandDir, unixPath } = require('../bin/path.cjs');
 const pkg = require('../package.json');
 
@@ -30,12 +30,11 @@ test('every README links to the supported languages, commands and release assets
   const pages = languages.map(f => f === 'en.json' ? 'README.md' : 'docs/README.' + f.replace(/\.json$/, '.md'));
   // npm can choose any README.* at the package root as the default page.
   assert.deepEqual(fs.readdirSync('.').filter(f => /^readme(?:\.|$)/i.test(f)), ['README.md']);
-  const workflow = fs.readFileSync('.github/workflows/release.yml', 'utf8');
   const assets = ['SHA256SUMS'];
-  for (const os of ['linux', 'darwin', 'win32']) {
-    for (const arch of ['x64', 'arm64']) {
-      const name = assetName(os, arch);
-      assert.ok(workflow.includes('asset: ' + name), name);
+  for (const [os, platform] of Object.entries({linux: 'linux', darwin: 'macos', win32: 'windows'})) {
+    for (const [arch, cpu] of Object.entries({x64: 'x86_64', arm64: 'aarch64'})) {
+      const name = `git-switch-${platform}-${cpu}${os === 'win32' ? '.exe' : ''}`;
+      assert.equal(assetName(os, arch), name);
       assets.push(name);
     }
   }
@@ -46,9 +45,11 @@ test('every README links to the supported languages, commands and release assets
       ...pages.map(name => '](' + repo + '/blob/main/' + name + ')'),
       ...assets.map(name => '](' + repo + '/releases/latest/download/' + name + ')'),
       'npm install -g ' + pkg.name, 'npm install -g ' + pkg.name + '@latest',
-      'npm uninstall -g ' + pkg.name, '--registry=https://npm.pkg.github.com',
+      'npm uninstall -g ' + pkg.name, '](https://www.npmjs.com/package/' + pkg.name + ')',
       'gits -s language ' + languages[i].slice(0, -5), 'git-switch --version', 'gits -v',
-      'gits -g 1', 'gits -g reset', 'gits 1 -r -c 2', 'gits 1 -r --ask-token', locale.account_keys
+      'gits -g 1', 'gits -g reset', 'gits 1 -r -c 2', 'gits 1 -r --ask-token', locale.account_keys,
+      'gits add --provider gitee --mode browser', '](' + repo + '/blob/main/services/gitee-oauth/README.md)',
+      '`user_info`', '`projects`', '`HTTPS_PROXY`', '`NO_PROXY`', '`NODE_USE_ENV_PROXY=0`'
     ];
     for (const item of expected) assert.ok(doc.includes(item), page + ' missing ' + item);
     const choices = [['password', 'password'], ['ssh', 'ssh_key'], ['token', 'token'], ['browser', 'browser']];
@@ -56,7 +57,9 @@ test('every README links to the supported languages, commands and release assets
       const line = doc.split('\n').find(v => v.startsWith((index + 1) + '. **' + locale[label] + '**'));
       assert.ok(line?.includes('`--mode ' + mode + '`'), page + ' missing mode ' + mode);
     }
-    assert.ok(!doc.includes('--mode existing'), page);
+    for (const feature of ['--mode existing', 'gits 1 -r --use-git-token', 'read:user', 'read:repository']) {
+      assert.ok(doc.includes(feature), page + ' missing ' + feature);
+    }
     assert.ok(doc.includes('gits -u 1 --mode token --login'), page);
     for (const [, anchor] of doc.matchAll(/\]\(#([\w-]+)\)/g)) {
       assert.ok(doc.includes('<a name="' + anchor + '"></a>'), page + ' missing #' + anchor);
@@ -70,6 +73,7 @@ test('npm ships one default README and all translations', { skip: !process.env.n
   assert.equal(result.status, 0, result.stderr);
   const [tarball] = JSON.parse(result.stdout);
   const files = tarball.files.map(file => file.path);
+  assert.ok(!files.some(file => file.startsWith('services/') || file.endsWith('.env')));
   assert.deepEqual(files.filter(name => /^readme(?:\.|$)/i.test(name)), ['README.md']);
   assert.ok(fs.readFileSync('README.md', 'utf8').includes('gits -s language en'));
   for (const file of fs.readdirSync('docs').filter(name => name.startsWith('README.'))) {
@@ -121,6 +125,26 @@ test('login and interactive Bash find npm commands without duplicate PATH entrie
     if (loginFiles.length) assert.ok(fs.readFileSync(path.join(home, active), 'utf8').startsWith('# original\n'));
   }
 });
+test('only enable native proxy support for HTTPS downloads when the user did not override it', () => {
+  const env = { HTTPS_PROXY: 'http://127.0.0.1:8000', NO_PROXY: 'localhost,github.com' };
+  for (const version of ['22.21.0', '22.22.1', '24.0.0', '26.1.0']) {
+    assert.equal(needsProxy(env, [], version), true);
+    assert.equal(needsProxy({ https_proxy: env.HTTPS_PROXY }, [], version), true);
+    for (const value of ['0', '1']) {
+      assert.equal(needsProxy({ ...env, NODE_USE_ENV_PROXY: value }, [], version), false);
+    }
+    for (const flag of ['--use-env-proxy', '--no-use-env-proxy']) {
+      assert.equal(needsProxy(env, [flag], version), false);
+      assert.equal(needsProxy({ ...env, NODE_OPTIONS: '--trace-warnings ' + flag }, [], version), false);
+    }
+    assert.equal(needsProxy({}, [], version), false);
+    assert.equal(needsProxy({ HTTP_PROXY: env.HTTPS_PROXY }, [], version), false);
+  }
+  for (const version of ['18.20.8', '20.19.0', '22.20.0', '23.11.0']) {
+    assert.equal(needsProxy(env, [], version), false);
+  }
+});
+
 test('temporary download errors restart at the original URL and discard incomplete bytes', async () => {
   const url = 'https://github.com/FischelChern/git-switch/releases/download/v1.1.1/test';
   const redirect = 'https://release-assets.githubusercontent.com/test?temporary=example';

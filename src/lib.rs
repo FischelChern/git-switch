@@ -24,12 +24,13 @@ mod profile;
 mod projects;
 mod remote;
 mod settings;
+mod ui;
 
 fn line(prompt: &str) -> Result<String> {
     if io::stdin().is_terminal() {
         return Ok(input::read(prompt, false)?.trim().to_owned());
     }
-    print!("{prompt} > ");
+    write!(io::stdout(), "{prompt} > ")?;
     io::stdout().flush()?;
     let mut value = String::new();
     ensure!(io::stdin().read_line(&mut value)? > 0, "{}", t("cancelled"));
@@ -72,10 +73,10 @@ pub fn main() -> i32 {
             if err.is::<input::Back>() {
                 0
             } else if err.to_string() == t("cancelled") {
-                eprintln!("{}", t("cancelled"));
+                ui::warning(t("cancelled"));
                 130
             } else {
-                eprintln!("{}", tr!("failure", err));
+                ui::failure(tr!("failure", err));
                 1
             }
         }

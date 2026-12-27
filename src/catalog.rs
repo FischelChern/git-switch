@@ -148,11 +148,17 @@ struct Api {
 }
 
 #[derive(Debug)]
-struct AccessDenied(u16);
+enum AccessDenied {
+    Http(u16),
+    WrongAccount,
+}
 
 impl fmt::Display for AccessDenied {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} (HTTP {})", t("need_api"), self.0)
+        match self {
+            Self::Http(status) => write!(f, "{} (HTTP {status})", t("need_api")),
+            Self::WrongAccount => f.write_str(t("api_wrong_account")),
+        }
     }
 }
 
@@ -205,45 +211,117 @@ impl Api {
             .send()
             .map_err(|_| anyhow!("{}", t("network_error")))?;
         let status = resp.status().as_u16();
+        if status == 429
+            || (status == 403
+                && (resp.headers().contains_key("retry-after")
+                    || resp
+                        .headers()
+                        .get("x-ratelimit-remaining")
+                        .is_some_and(|v| v == "0")))
+        {
+            bail!("{} (HTTP {status})", t("api_rate_limit"));
+        }
         if matches!(status, 401 | 403) {
-            bail!(AccessDenied(status));
+            bail!(AccessDenied::Http(status));
         }
         ensure!(status == 200, "{} (HTTP {status})", t("api_error"));
         let headers = resp.headers().clone();
         Ok((resp.json().map_err(|_| invalid())?, headers))
     }
-    fn pages(&self, path: &str) -> Result<Vec<Value>> {
+    fn verified_login(&self, p: &Profile) -> Result<String> {
+        let path = match p.provider.as_str() {
+            "github" if self.origin == "https://api.github.com" => "/user",
+            "github" => "/api/v3/user",
+            "gitee" => "/api/v5/user",
+            "gitea" => "/api/v1/user",
+            _ => return Ok(p.account.clone()),
+        };
+        let (user, _) = self.get(path)?;
+        let login = string(&user["login"])?;
+        ensure!(
+            p.matches_login(login, user["email"].as_str()),
+            AccessDenied::WrongAccount
+        );
+        Ok(login.to_owned())
+    }
+    fn pages(&self, path: &str, provider: &str) -> Result<Vec<Value>> {
         let size = if path.starts_with("/api/v1/") {
             "limit"
         } else {
             "per_page"
         };
+        let separator = if path.contains('?') { '&' } else { '?' };
         let mut items = vec![];
-        let mut previous = Value::Null;
-        for page in 1.. {
-            let (data, h) = self.get(&format!("{path}&page={page}&{size}=100"))?;
-            let rows = array(&data)?;
+        let mut seen = HashSet::new();
+        for page in 1usize.. {
+            let (data, h) = self.get(&format!("{path}{separator}page={page}&{size}=100"))?;
+            let Value::Array(rows) = data else {
+                return Err(invalid());
+            };
             if rows.is_empty() {
                 break;
             }
-            ensure!(data != previous, "{}", t("page_error"));
-            items.extend(rows.iter().cloned());
+            // 有些服务器忽略 page，仓库的更新时间等字段却会变化。
+            let ids = rows
+                .iter()
+                .map(|row| {
+                    ["id", "full_name", "path_with_namespace"]
+                        .iter()
+                        .find_map(|k| row.get(*k).filter(|v| !v.is_null()))
+                        .unwrap_or(row)
+                        .to_string()
+                })
+                .collect::<Vec<_>>();
+            ensure!(seen.insert(ids), "{}", t("page_error"));
+            let count = rows.len();
+            items.extend(rows);
             let more = if let Some(value) = h.get("X-Next-Page") {
-                !value.is_empty()
+                !value.is_empty() && value != "0"
+            } else if let Some(n) = h.get("X-Total-Count").or_else(|| h.get("total_count")) {
+                items.len() < n.to_str()?.parse::<usize>()?
+            } else if let Some(n) = h.get("total_page") {
+                page < n.to_str()?.parse::<usize>()?
             } else if let Some(link) = h.get("Link") {
                 let link = link.to_str().unwrap_or_default();
-                link.contains("rel=\"next\"") || link.contains("rel=next")
-            } else if let Some(n) = h.get("X-Total-Count") {
-                items.len() < n.to_str()?.parse::<usize>()?
+                link.split(',').any(|part| {
+                    part.split(';').skip(1).any(|attr| {
+                        matches!(attr.trim(), "rel=\"next\"" | "rel='next'" | "rel=next")
+                    })
+                })
             } else {
-                rows.len() >= 100
+                // Gitea 的实例可能把 limit 截断到 50 或更小。
+                provider == "gitea" || count >= 100
             };
             if !more {
                 break;
             }
-            previous = data;
         }
         Ok(items)
+    }
+    // 部分 Gitea 版本不返回 owner.type。组织权限可选，不能因此丢失已查到的仓库。
+    fn classify_gitea(&self, entries: &mut BTreeMap<String, Info>) {
+        if !entries.values().any(|info| info.owner == "unknown") {
+            return;
+        }
+        let teams = self.pages("/api/v1/user/orgs", "gitea").ok().map(|orgs| {
+            orgs.iter()
+                .filter_map(|org| {
+                    org["username"]
+                        .as_str()
+                        .or_else(|| org["name"].as_str())
+                        .map(str::to_ascii_lowercase)
+                })
+                .collect::<HashSet<_>>()
+        });
+        for info in entries.values_mut().filter(|info| info.owner == "unknown") {
+            info.owner = match (&teams, info.name.split_once('/')) {
+                (Some(names), Some((owner, _))) if names.contains(&owner.to_ascii_lowercase()) => {
+                    "team"
+                }
+                (Some(_), Some(_)) => "collaborator",
+                _ => "shared",
+            };
+        }
     }
     fn bitbucket(&self, start: &str) -> Result<Vec<Value>> {
         let mut items = vec![];
@@ -270,8 +348,10 @@ fn queries(provider: &str, cloud: bool) -> Result<Vec<(&'static str, bool)>> {
     Ok(match provider{
         "github"=>vec![(if cloud{"/user/repos?affiliation=owner,collaborator,organization_member&visibility=all&sort=full_name&direction=asc"}else{"/api/v3/user/repos?affiliation=owner,collaborator,organization_member&visibility=all&sort=full_name&direction=asc"},false)],
         "gitlab"=>vec![("/api/v4/projects?order_by=id&sort=asc&owned=true",true),("/api/v4/projects?order_by=id&sort=asc&membership=true",false)],
-        "gitee"|"gitcode"=>vec![("/api/v5/user/repos?affiliation=owner,collaborator,organization_member,enterprise_member,admin&visibility=all",false)],
-        "gitea"|"forgejo"=>vec![("/api/v1/user/repos?sort=updated",false)],
+        "gitee"=>vec![("/api/v5/user/repos?affiliation=admin&visibility=all&sort=full_name&direction=asc",false)],
+        "gitcode"=>vec![("/api/v5/user/repos?affiliation=owner,collaborator,organization_member,enterprise_member,admin&visibility=all",false)],
+        "gitea"=>vec![("/api/v1/user/repos",false)],
+        "forgejo"=>vec![("/api/v1/user/repos?sort=updated",false)],
         _=>bail!("{}",t("unsupported")),
     })
 }
@@ -438,7 +518,7 @@ fn collect(api: &Api, p: &Profile, org: &str) -> Result<Vec<(String, Info)>> {
         }
         _ => {
             for (path, owned) in queries(&p.provider, api.origin == "https://api.github.com")? {
-                for row in api.pages(path)? {
+                for row in api.pages(path, &p.provider)? {
                     let name = string(&row["full_name"])
                         .or_else(|_| string(&row["path_with_namespace"]))?;
                     let fields: &[&str] = if p.mode == "ssh" {
@@ -466,11 +546,19 @@ fn collect(api: &Api, p: &Profile, org: &str) -> Result<Vec<(String, Info)>> {
             }
         }
     }
+    if p.provider == "gitea" {
+        api.classify_gitea(&mut entries);
+    }
     let mut entries: Vec<_> = entries.into_iter().collect();
     entries.sort_by_cached_key(|(_, info)| info.name.to_lowercase());
     Ok(entries)
 }
-pub fn refresh(p: &Profile, org: &str, port: Option<u16>, once: bool) -> Result<Vec<Info>> {
+pub fn refresh(
+    p: &Profile,
+    org: &str,
+    port: Option<u16>,
+    request: auth::TokenRequest,
+) -> Result<Vec<Info>> {
     ensure!(p.provider != "custom", "{}", t("unsupported"));
     if p.provider == "azure" {
         ensure!(
@@ -481,25 +569,45 @@ pub fn refresh(p: &Profile, org: &str, port: Option<u16>, once: bool) -> Result<
     }
     let origin = Api::origin(p, port)?;
     let fetch = |token: &auth::ApiToken| {
-        let headers = authorization(p, once, token.value())?;
-        collect(&Api::new(origin.clone(), headers)?, p, org)
+        let headers = authorization(p, request == auth::TokenRequest::Ask, token.value())?;
+        let api = Api::new(origin.clone(), headers)?;
+        let mut verified = p.clone();
+        verified.account = api.verified_login(p)?;
+        collect(&api, &verified, org)
     };
     let mut token = auth::ApiToken::obtain(
         p,
         &origin,
         if p.provider == "azure" { org } else { "" },
-        once,
+        request,
     )?;
     let entries = match fetch(&token) {
         Err(err) if err.is::<AccessDenied>() => {
-            let Some(replacement) = token.retry(p)? else {
-                return Err(err);
-            };
-            token = replacement;
-            fetch(&token)?
+            let unauthorized = matches!(
+                err.downcast_ref::<AccessDenied>(),
+                Some(AccessDenied::Http(401))
+            );
+            if let Some(replacement) = token.retry(p, &err, unauthorized)? {
+                token = replacement;
+                fetch(&token)
+            } else {
+                Err(err)
+            }
         }
-        result => result?,
-    };
+        other => other,
+    }
+    .map_err(|err| {
+        if p.provider == "gitea"
+            && matches!(
+                err.downcast_ref::<AccessDenied>(),
+                Some(AccessDenied::Http(403))
+            )
+        {
+            err.context(t("gitea_scope").to_owned() + " (HTTP 403)")
+        } else {
+            err
+        }
+    })?;
     token.save(p)?;
     let rows: Vec<_> = entries
         .iter()
@@ -717,7 +825,7 @@ mod tests {
                     ("page=2", json!([]), ""),
                 ],
                 "gitee" | "gitcode" => vec![("/api/v5/user/repos", row, "")],
-                _ => vec![("/api/v1/user/repos", row, "")],
+                _ => vec![("/api/v1/user/repos", row, "X-Total-Count: 1\r\n")],
             };
             let (api, handle) = fixture(replies);
             if provider == "gitblit" {
@@ -745,6 +853,121 @@ mod tests {
         handle.join().unwrap();
         assert_eq!(out[0].1.name, "A/demo");
         assert_eq!(out[0].1.visibility, "private");
+    }
+    #[test]
+    fn verified_catalog_checks_the_platform_login_before_listing() {
+        for (provider, path) in [
+            ("github", "/api/v3/user"),
+            ("gitee", "/api/v5/user"),
+            ("gitea", "/api/v1/user"),
+        ] {
+            let mut p = profile(provider, "git.example.org");
+            let (api, task) = fixture(vec![
+                (path, json!({"login":"ALICE"}), ""),
+                (path, json!({"login":"bob","name":"alice"}), ""),
+                (
+                    path,
+                    json!({"login":"alice","email":"alice@example.org"}),
+                    "",
+                ),
+                (path, json!({"message":"unauthorized","code":40001}), ""),
+            ]);
+            assert_eq!(api.verified_login(&p).unwrap(), "ALICE");
+            assert_eq!(
+                api.verified_login(&p).unwrap_err().to_string(),
+                t("api_wrong_account")
+            );
+            p.account = "Alice@example.org".into();
+            assert_eq!(api.verified_login(&p).unwrap(), "alice");
+            assert!(api.verified_login(&p).is_err());
+            task.join().unwrap();
+        }
+    }
+    #[test]
+    fn gitee_uses_real_clone_urls_and_accepts_single_quoted_next_links() {
+        let p = profile("gitee", "gitee.com");
+        let (api, task) = fixture(vec![
+            (
+                "page=1&per_page=100",
+                json!([{
+                    "id":1, "full_name":"lab/demo", "name":"Demo Project",
+                    "html_url":"https://gitee.com/lab/demo.git", "namespace":{"type":"enterprise","path":"lab"},
+                    "private":true
+                }]),
+                "Link: <https://gitee.com/api/v5/user/repos?page=2>; rel='next'\r\n",
+            ),
+            (
+                "page=2&per_page=100",
+                json!([{"id":2,"full_name":"alice/test"}]),
+                "total_page: 3\r\n",
+            ),
+            (
+                "page=3&per_page=100",
+                json!([{"id":3,"full_name":"alice/test2"}]),
+                "total_page: 3\r\n",
+            ),
+        ]);
+        let out = collect(&api, &p, "").unwrap();
+        task.join().unwrap();
+        assert_eq!(out.len(), 3);
+        assert_eq!(out[2].0, "https://gitee.com/lab/demo.git");
+        assert_eq!(out[2].1.owner, "team");
+        assert_eq!(out[2].1.visibility, "private");
+    }
+    #[test]
+    fn gitea_handles_capped_pages_and_optional_membership_data() {
+        let p = profile("gitea", "git.example.org");
+        let (api, task) = fixture(vec![
+            (
+                "/api/v1/user/repos?page=1&limit=100",
+                json!([{"full_name":"alice/one"}]),
+                "",
+            ),
+            (
+                "page=2&limit=100",
+                json!([{"full_name":"bob/one"}]),
+                "X-Total-Count: 3\r\n",
+            ),
+            (
+                "page=3&limit=100",
+                json!([{"full_name":"lab/one"}]),
+                "X-Total-Count: 3\r\n",
+            ),
+            (
+                "/api/v1/user/orgs?page=1",
+                json!([{"username":"Lab"}]),
+                "X-Total-Count: 1\r\n",
+            ),
+        ]);
+        let out = collect(&api, &p, "").unwrap();
+        task.join().unwrap();
+        assert_eq!(
+            out.iter().map(|(_, info)| info.owner).collect::<Vec<_>>(),
+            ["personal", "collaborator", "team"]
+        );
+        let (api, task) = fixture(vec![
+            ("/api/v1/user/repos?", json!([{"full_name":"lab/one"}]), ""),
+            ("page=2", json!([]), ""),
+            ("/api/v1/user/orgs?", json!({"message":"restricted"}), ""),
+        ]);
+        let out = collect(&api, &p, "").unwrap();
+        assert_eq!(out[0].1.owner, "shared");
+        task.join().unwrap();
+    }
+    #[test]
+    fn repeated_page_ids_fail_even_when_metadata_changes() {
+        let (api, task) = fixture(vec![
+            ("page=1", json!([{"id":1,"stars":1}]), ""),
+            ("page=2", json!([{"id":2}]), ""),
+            ("page=3", json!([{"id":1,"stars":2}]), ""),
+        ]);
+        assert_eq!(
+            api.pages("/api/v1/user/repos", "gitea")
+                .unwrap_err()
+                .to_string(),
+            t("page_error")
+        );
+        task.join().unwrap();
     }
     #[test]
     fn reject_foreign_urls_and_pagination() {

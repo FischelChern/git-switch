@@ -4,9 +4,9 @@
 
 Cambia de cuenta Git por repositorio, elige una cuenta global y clona por número. Ambos comandos comparten los mismos perfiles. `git switch` sigue cambiando de rama.
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
-[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
 [English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
@@ -15,7 +15,7 @@ Cambia de cuenta Git por repositorio, elige una cuenta global y clona por númer
 [📥 Instalar](#install) · [🚀 Primeros pasos](#quickstart) · [⌨️ Comandos](#commands) · [👤 Cuentas](#accounts) · [📚 Repositorios](#repositories) · [🔐 Autenticación](#authentication) · [⚙️ Ajustes](#settings) · [🛠️ Desarrollo](#development)
 
 > [!NOTE]
-> Desde [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) puedes elegir contraseña, clave SSH, token o inicio de sesión en el navegador. Si necesitas un token de API aparte, se guarda en el perfil tras la primera consulta correcta. Usa `--ask-token` para una sola consulta sin guardarlo.
+> Con [v1.2.0](https://github.com/FischelChern/git-switch/releases/tag/v1.2.0), inicia sesión en Gitee.com desde el navegador o reutiliza tus credenciales de Git en GitHub, Gitee y Gitea. Usa `--ask-token` para una sola consulta sin guardar el token.
 
 <a name="install"></a>
 
@@ -42,7 +42,7 @@ Conserva el prefijo `@fischelchern/`. Usa `git-switch` o `gits`. Para actualizar
 Las sesiones de inicio e interactivas de Bash cargan el directorio de comandos de npm. Una instalación anterior situada antes en PATH sigue teniendo prioridad. Comprueba las rutas con `type -a gits git-switch` en Bash o Zsh, o `Get-Command gits, git-switch -All` en PowerShell.
 
 > [!TIP]
-> Si se agota el tiempo de descarga de GitHub y ya tienes configurado `HTTPS_PROXY`, usa [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) al instalar con Node.js 22.21.x o 24+. En npm 11.21, añade [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) para permitir el script del paquete solo esta vez.
+> Con [Node.js desde 22.21 en la rama 22.x o desde la versión 24](https://nodejs.org/en/learn/http/enterprise-network-configuration), el instalador usa `HTTPS_PROXY` y respeta `NO_PROXY`. Para desactivar el proxy automático, define `NODE_USE_ENV_PROXY=0`. Las versiones anteriores se conectan directamente. En npm 11.21, añade [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) para permitir el script del paquete solo esta vez.
 >
 > El instalador realiza hasta tres intentos ante errores temporales de red. Si falla la descarga de los metadatos o del binario, revisa la conexión y el proxy. Si la suma de verificación o la versión no coincide, la instalación se detiene de inmediato.
 
@@ -66,15 +66,6 @@ npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/mai
 | Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
 
 Verifica el archivo con [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS). Renómbralo a `git-switch` o `git-switch.exe` en Windows. Dale permiso de ejecución en macOS o Linux y colócalo en el PATH. Copia el archivo como `gits` o `gits.exe` para usar el comando corto. Para actualizar o desinstalar, sustituye o borra los dos archivos manualmente.
-
-### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
-
-Si tienes acceso a GitHub Packages, inicia sesión con tu nombre de GitHub y un token personal clásico con [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry). Escribe el token solo cuando se solicite la contraseña. Esta cuenta es independiente de los perfiles de Git.
-
-```sh
-npm login --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
-```
 
 ### 🦀 Compilar desde el código fuente
 
@@ -137,6 +128,7 @@ Usa `--remote upstream` para elegir un remoto. `gits -g 1` establece la cuenta g
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | Clonar por número de la última lista |
 | `gits 1 clone URL` | `gits 1 -c URL` | Clonar y vincular la cuenta |
 | `gits 1 -r --ask-token` | — | Pedir un token de API solo para esta consulta, sin guardarlo |
+| `gits 1 -r --use-git-token` | — | Confirma que la credencial de Git es un token y úsalo una vez sin guardar una copia |
 | `gits current` | `gits -g current` | Cuenta vinculada |
 | `gits reset` | `gits -g reset` | Restaurar configuración anterior |
 | `gits setting` | `gits -s` | Configuración |
@@ -173,7 +165,11 @@ Los números corresponden a la última consulta correcta de esa cuenta y pueden 
 
 Con contraseña o SSH, `gits 1 -r` solicita un token de API con permiso de lectura de repositorios sin mostrar lo que escribes. Si la consulta tiene éxito, Git Credential Manager lo guarda para ese perfil por separado de la contraseña de Git o la clave SSH. Las consultas siguientes lo reutilizan. Si el servidor rechaza el token guardado, introduce otro o pulsa `Esc` para volver. La API RPC de Gitblit utiliza la contraseña de la cuenta con HTTP Basic.
 
-Los perfiles con token o acceso por navegador reutilizan sus credenciales. `gits 1 -r --ask-token` usa un token temporal para una consulta sin modificar las credenciales guardadas. En Gitee, utiliza un [token personal](https://gitee.com/profile/personal_access_tokens) de la misma cuenta.
+Los perfiles con token o acceso por navegador reutilizan sus credenciales. `gits 1 -r --ask-token` usa un token temporal para una consulta sin modificar las credenciales guardadas. Si introduces un token de Gitee manualmente, utiliza un [token personal](https://gitee.com/profile/personal_access_tokens) de la misma cuenta.
+
+Para credenciales existentes o perfiles antiguos combinados, elige `y` solo si has guardado un token personal. `gits 1 -r` verifica el usuario y guarda una copia para la API tras leer todas las páginas. Elige `n` para introducir otro token. `gits 1 -r --use-git-token` lo usa una vez sin guardar copia. No uses esta opción con contraseñas.
+
+En GitHub, los tokens de permisos detallados necesitan lectura de Metadata y, para clonar repositorios privados, Contents. En Gitee, concede lectura de cuenta y repositorios y usa un token para HTTPS con doble factor. Gitea requiere `read:user` y `read:repository`. `read:organization` permite identificar organizaciones.
 
 ```sh
 gits 1 -r
@@ -214,16 +210,22 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-1. **Contraseña de la cuenta** (por defecto) · `--mode password`
+1. **Contraseña de la cuenta** · `--mode password`
 2. **Clave privada SSH** · `--mode ssh`
 3. **Token** · `--mode token`
 4. **Acceso por navegador** · `--mode browser`
+
+GitHub, Gitee y Gitea admiten `--mode existing` para usar el asistente de credenciales Git. En GitHub.com sustituye a la contraseña en la opción 1 y se elige el token (3) por defecto. En Gitee y Gitea es la opción 5.
 
 Usa una contraseña solo si el servidor la admite. Los perfiles antiguos de contraseña o token se tratan como perfiles de contraseña. Para usar un mismo token con Git y la API, ejecuta `gits -u 1 --mode token --login`.
 
 Elige la plataforma y el tipo de alojamiento si se ofrece. Solo un servidor propio requiere una dirección. Tras la autorización en el navegador, confirma el nombre y correo del commit o añade el correo si falta. Esc cancela la autorización. El tiempo límite es de cinco minutos.
 
 El inicio de sesión por navegador usa [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) para GitHub, GitLab, Bitbucket y Azure DevOps. Las instancias propias pueden necesitar OAuth. Las contraseñas y los tokens requieren GCM y el almacén del sistema, con Secret Service en Linux. OpenSSH usa la ruta de una clave existente.
+
+Para **Gitee.com**, ejecuta `gits add --provider gitee --mode browser`. No necesitas crear un token personal ni configurar Git OAuth.
+
+El [servicio de autorización de git-switch](https://github.com/FischelChern/git-switch/blob/main/services/gitee-oauth/README.md) canjea el código por tokens y los entrega a la CLI. Solicita `user_info` y `projects`. Gitee agrupa en `projects` la consulta, creación y actualización de proyectos. Al listar repositorios solo se leen datos.
 
 En un servidor propio, introduce antes la URL, como `https://git.example.org:8443/git`. Para otro puerto SSH usa `ssh://git.example.org:2222`. Otros servicios requieren un servidor compatible y [OAuth genérico de GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) para acceder desde el navegador.
 

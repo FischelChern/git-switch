@@ -116,10 +116,32 @@ async function install(info, download = request, dest = binary) {
   }
 }
 
+function needsProxy(env, args, version) {
+  if (!(env.https_proxy || env.HTTPS_PROXY) || env.NODE_USE_ENV_PROXY !== undefined) return false;
+  const flags = [...args, env.NODE_OPTIONS || ''].join(' ');
+  if (/(?:^|\s)["']?--(?:no-)?use[-_]env[-_]proxy["']?(?:\s|$)/.test(flags)) return false;
+  const [major, minor] = version.split('.').map(Number);
+  return major >= 24 || (major === 22 && minor >= 21);
+}
+
+async function main() {
+  // fetch 在 Node 启动时读取代理开关。只给安装子进程启用，NO_PROXY 由 Node 处理。
+  if (needsProxy(process.env, process.execArgv, process.versions.node)) {
+    const child = spawnSync(process.execPath, [...process.execArgv, __filename], {
+      env: { ...process.env, NODE_USE_ENV_PROXY: '1' }, stdio: 'inherit'
+    });
+    if (child.error) throw Error('Could not start the installer with proxy support');
+    process.exitCode = child.status ?? 1;
+    return;
+  }
+  await install(await metadata());
+  configurePath();
+}
+
 if (require.main === module) {
-  metadata().then(info => install(info)).then(configurePath).catch(err => {
+  main().catch(err => {
     console.error('git-switch: ' + err.message);
     process.exitCode = 1;
   });
 }
-module.exports = { install, binary, assetName, request };
+module.exports = { install, binary, assetName, request, needsProxy };

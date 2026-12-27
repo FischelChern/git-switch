@@ -1,7 +1,8 @@
 use crate::{
-    git::Config,
+    git::{self, Config},
     i18n::t,
     profile::{config_dir, home, remove, Profile},
+    ui,
 };
 use anyhow::{anyhow, ensure, Result};
 use sha2::{Digest, Sha256};
@@ -17,7 +18,8 @@ use std::{
 use zeroize::Zeroizing;
 
 mod api;
-pub use api::ApiToken;
+pub(crate) mod gitee;
+pub use api::{ApiToken, TokenRequest};
 
 type Secret = Zeroizing<String>;
 fn manager() -> Result<PathBuf> {
@@ -64,6 +66,7 @@ fn digest(value: &str) -> String {
 pub fn namespace(p: &Profile) -> String {
     // 旧密码保留原来的凭证库位置，明确选择的令牌使用独立位置。
     let slot = match p.mode.as_str() {
+        "browser" if p.gitee_oauth => "gitee-oauth-v1",
         "password" => "token",
         "token" => "access-token",
         mode => mode,
@@ -148,9 +151,9 @@ fn manager_env(p: &Profile) -> BTreeMap<String, String> {
 fn quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
-// 只检查 OAuth 元数据是否齐全。应用密钥、授权和刷新均由 GCM 自行管理。
+// 仅通用 OAuth 需要读取 Git 中的应用配置。
 fn oauth_ready(p: &Profile) -> Result<()> {
-    if p.mode != "browser" {
+    if p.mode != "browser" || p.gitee_oauth {
         return Ok(());
     }
     let configured = |key: &str| {
@@ -188,6 +191,14 @@ fn oauth_ready(p: &Profile) -> Result<()> {
 }
 fn helper(p: &Profile) -> Result<String> {
     oauth_ready(p)?;
+    if p.gitee_oauth {
+        return Ok(format!(
+            "!env GCM_NAMESPACE={} {} __gitee-credential {}",
+            namespace(p),
+            quote(&posix(&env::current_exe()?)),
+            p.id
+        ));
+    }
     let mut args = vec!["!env".to_string()];
     for (key, val) in manager_env(p) {
         args.push(quote(&format!("{key}={val}")));
@@ -203,13 +214,12 @@ fn secret(prompt: &str) -> Result<Secret> {
         if !input.is_empty() && !input.contains(['\0', '\n', '\r']) {
             return Ok(input);
         }
-        eprintln!("{}", t("bad_secret"));
+        ui::warning(t("bad_secret"));
     }
 }
 
 // 必须在出错或取消时结束本次子进程。不要中止同一终端里的其他 Git 操作。
 fn wait(child: &mut Child, browser: bool) -> Result<ExitStatus> {
-    use crossterm::event::{self, Event, KeyEventKind};
     let interactive = browser && io::stdin().is_terminal();
     let _terminal = if interactive {
         Some(crate::menu::raw()?)
@@ -222,19 +232,22 @@ fn wait(child: &mut Child, browser: bool) -> Result<ExitStatus> {
             return Ok(status);
         }
         ensure!(Instant::now() < deadline, "{}", t("timeout"));
-        let delay = Duration::from_millis(75);
-        if !interactive {
-            thread::sleep(delay);
-            continue;
-        }
-        if event::poll(delay)? {
-            if let Event::Key(key) = event::read()? {
-                if key.kind != KeyEventKind::Release {
-                    crate::input::navigation(key)?;
-                }
+        pause(interactive)?;
+    }
+}
+fn pause(interactive: bool) -> Result<()> {
+    use crossterm::event::{self, Event, KeyEventKind};
+    let delay = Duration::from_millis(75);
+    if !interactive {
+        thread::sleep(delay);
+    } else if event::poll(delay)? {
+        if let Event::Key(key) = event::read()? {
+            if key.kind != KeyEventKind::Release {
+                crate::input::navigation(key)?;
             }
         }
     }
+    Ok(())
 }
 
 fn collect(mut child: Child, browser: bool) -> Result<Zeroizing<Vec<u8>>> {
@@ -265,13 +278,41 @@ fn invoke(p: &Profile, op: &str, password: Option<&str>) -> Result<(String, Secr
     invoke_scoped(p, op, password, None)
 }
 
+// 仅在用户确认已保存的 Git 凭证为令牌后执行。仅获取，不 approve 或 reject。
+fn confirmed_git_token(p: &Profile) -> Result<Secret> {
+    ensure!(p.can_confirm_token(), "{}", t("bad_mode"));
+    if p.mode != "existing" {
+        return Ok(invoke(p, "get", None)?.1);
+    }
+    let mut fill = Command::new("git");
+    fill.current_dir(home())
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_ASKPASS")
+        .env_remove("SSH_ASKPASS")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GCM_INTERACTIVE", "never")
+        .env("GH_PROMPT_DISABLED", "1")
+        .env("GCM_TRACE", "0")
+        .env("GCM_TRACE_SECRETS", "0");
+    if let Some(helpers) = git::existing_helpers(p, None)? {
+        for helper in helpers {
+            fill.arg("-c")
+                .arg(format!("credential.{}.helper={helper}", p.url()));
+        }
+    }
+    fill.args(["-c", "credential.interactive=false", "credential", "fill"]);
+    Ok(exchange(&mut fill, p, "get", None, &p.protocol, false)?.1)
+}
+
 fn invoke_scoped(
     p: &Profile,
     op: &str,
     password: Option<&str>,
     api_scope: Option<&str>,
 ) -> Result<(String, Secret)> {
-    let browser = api_scope.is_none() && op == "get" && p.mode == "browser";
+    let browser = api_scope.is_none() && op == "get" && p.mode == "browser" && !p.gitee_oauth;
     let mut vars = manager_env(p);
     if let Some(scope) = api_scope {
         vars.insert(
@@ -280,12 +321,42 @@ fn invoke_scoped(
         );
         vars.insert("GCM_PROVIDER".into(), "generic".into());
     }
-    let mut child = Command::new(manager()?)
+    let mut command = Command::new(manager()?);
+    if p.gitee_oauth {
+        for key in [
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+            "GIT_ASKPASS",
+            "SSH_ASKPASS",
+        ] {
+            command.env_remove(key);
+        }
+        command.env("GIT_TERMINAL_PROMPT", "0");
+    }
+    command
         .arg(op)
         .envs(vars)
         .env("GCM_INTERACTIVE", if browser { "true" } else { "false" })
         .env("GCM_TRACE", "0")
-        .env("GCM_TRACE_SECRETS", "0")
+        .env("GCM_TRACE_SECRETS", "0");
+    let protocol = if api_scope.is_some() && p.protocol == "ssh" {
+        "https"
+    } else {
+        &p.protocol
+    };
+    exchange(&mut command, p, op, password, protocol, browser)
+}
+
+fn exchange(
+    command: &mut Command,
+    p: &Profile,
+    op: &str,
+    password: Option<&str>,
+    protocol: &str,
+    browser: bool,
+) -> Result<(String, Secret)> {
+    let mut child = command
         .current_dir(home())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -293,11 +364,6 @@ fn invoke_scoped(
         .spawn()?;
     {
         let mut input = child.stdin.take().unwrap();
-        let protocol = if api_scope.is_some() && p.protocol == "ssh" {
-            "https"
-        } else {
-            &p.protocol
-        };
         writeln!(input, "protocol={protocol}\nhost={}", p.host)?;
         if !p.org.is_empty() {
             writeln!(input, "path={}/", p.org)?;
@@ -340,7 +406,18 @@ pub struct Grant {
 }
 impl Grant {
     pub fn store(&self, p: &Profile) -> Result<()> {
+        let _guard = gitee::lock(p)?;
         invoke(p, "store", Some(&self.password))?;
+        Ok(())
+    }
+    // 新凭证槽写入后档案落盘失败，只清理由这次操作写入且未被替换的授权。
+    pub fn rollback_new(&self, p: &Profile) -> Result<()> {
+        ensure!(p.gitee_oauth, "{}", t("bad_mode"));
+        let _guard = gitee::lock(p)?;
+        let (_, current) = invoke(p, "get", None)?;
+        if current == self.password {
+            invoke(p, "erase", None)?;
+        }
         Ok(())
     }
 }
@@ -428,16 +505,23 @@ fn fill_identity(p: &mut Profile, user: String, data: &serde_json::Value) -> Res
 pub fn authorize(p: &mut Profile) -> Result<Grant> {
     p.validate_connection()?;
     std::fs::create_dir_all(config_dir())?;
+    if p.gitee_oauth {
+        require_manager()?;
+        let grant = gitee::authorize(p)?;
+        ui::success(format!("{}  {} @ {}", t("account"), p.account, p.host));
+        return Ok(grant);
+    }
     oauth_ready(p)?;
-    println!("{}", tr!("waiting", p.host.as_str()));
+    ui::note(tr!("waiting", p.host.as_str()));
     let (user, password) = invoke(p, "get", None)?;
     let data = identity(p, &password).unwrap_or_default();
     fill_identity(p, user, &data)?;
-    println!("{}  {} @ {}", t("account"), p.account, p.host);
+    ui::success(format!("{}  {} @ {}", t("account"), p.account, p.host));
     Ok(Grant { password })
 }
 
 pub fn erase(p: &Profile) -> Result<()> {
+    let _guard = gitee::lock(p)?;
     for scope in &p.api_scopes {
         invoke_scoped(p, "erase", None, Some(scope))?;
     }
@@ -450,6 +534,7 @@ pub fn erase(p: &Profile) -> Result<()> {
     Ok(())
 }
 pub fn login(p: &Profile) -> Result<()> {
+    ensure!(!p.gitee_oauth, "{}", t("bad_mode"));
     if p.mode == "ssh" {
         return p.check_key();
     }
@@ -460,7 +545,7 @@ pub fn login(p: &Profile) -> Result<()> {
     std::fs::create_dir_all(config_dir())?;
     let password = if p.mode == "browser" {
         oauth_ready(p)?;
-        println!("{}", tr!("waiting", p.host.as_str()));
+        ui::note(tr!("waiting", p.host.as_str()));
         invoke(p, "get", None)?.1
     } else {
         secret(if p.mode == "password" {

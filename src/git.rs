@@ -2,7 +2,7 @@ use crate::{
     auth, consent,
     i18n::t,
     profile::{self, home, Profile},
-    remote,
+    remote, ui,
 };
 use anyhow::{anyhow, ensure, Result};
 use serde::{Deserialize, Serialize};
@@ -114,43 +114,120 @@ fn values<'a>(config: &'a Config, key: &str) -> &'a [String] {
     config.get(key).map_or(&[], Vec::as_slice)
 }
 
-fn project_auth(p: &Profile, base: &Config) -> Result<Config> {
-    let mut result = auth::config(p)?;
+fn helper_values(key: &str, global: bool, from_home: bool) -> Result<Vec<String>> {
+    let mut cmd = Command::new("git");
+    if from_home {
+        cmd.current_dir(home())
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR");
+    }
+    cmd.arg("config");
+    if global {
+        cmd.args(["--global", "--includes"]);
+    }
+    let out = cmd.args(["--null", "--get-all", key]).output()?;
+    ensure!(
+        out.status.success() || out.status.code() == Some(1),
+        "{}",
+        t("git_error")
+    );
+    Ok(String::from_utf8(out.stdout)?
+        .split_terminator('\0')
+        .map(str::to_owned)
+        .collect())
+}
+
+// 只把可识别的助手写回仓库，不能把任意 shell 脚本或其参数复制到 Git 配置。
+fn portable_helper(value: &str, extended: bool) -> bool {
+    if matches!(
+        value,
+        "" | "osxkeychain"
+            | "libsecret"
+            | "manager"
+            | "manager-core"
+            | "wincred"
+            | "store"
+            | "cache"
+            | "oauth"
+    ) {
+        return true;
+    }
+    if !extended {
+        return false;
+    }
+    let gh = value
+        .strip_prefix('!')
+        .and_then(|v| v.strip_suffix(" auth git-credential"));
+    let executable = gh.unwrap_or(value);
+    if !executable
+        .bytes()
+        .all(|c| c.is_ascii_alphanumeric() || b"/._-:+".contains(&c))
+    {
+        return false;
+    }
+    let path = Path::new(executable);
+    if gh.is_some() {
+        return executable == "gh"
+            || (path.is_absolute() && path.file_stem().is_some_and(|s| s == "gh"));
+    }
+    path.is_absolute()
+        && path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("git-credential-"))
+}
+
+// 全局绑定保留了切换前的助手。仓库和 API 都用同一份还原逻辑，避免跨账号回退。
+pub fn existing_helpers(p: &Profile, base: Option<&Config>) -> Result<Option<Vec<String>>> {
     let key = format!("credential.{}.helper", p.url());
-    if p.mode != "existing" || !values(base, &key).is_empty() {
-        return Ok(result);
+    let from_home = base.is_none();
+    let mut scoped = helper_values(&key, true, from_home)?;
+    let managed = scoped
+        .iter()
+        .any(|v| v.contains("GCM_NAMESPACE=git-switch-"));
+    let local = base.map_or(&[][..], |cfg| values(cfg, &key));
+    if !managed && (from_home || !local.is_empty()) {
+        return Ok(None);
+    }
+    if managed {
+        let state = run(&["config", "--global", "--get", STATE], true)?;
+        ensure!(!state.is_empty(), "{}", t("wrong_account"));
+        let binding = Binding::parse(&state)?;
+        ensure!(
+            values(&binding.after, &key) == scoped,
+            "{}",
+            t("config_changed")
+        );
+        scoped = values(&binding.before, &key).to_vec();
     }
     let mut helpers = vec![String::new()];
-    helpers.extend(
-        run(&["config", "--get-all", "credential.helper"], true)?
-            .lines()
-            .map(String::from),
-    );
-    let scoped = run(
-        &["config", "--global", "--includes", "--get-all", &key],
-        true,
-    )?;
-    if scoped.contains("GCM_NAMESPACE=git-switch-") {
-        let state = run(&["config", "--global", "--get", STATE], true)?;
-        if !state.is_empty() {
-            helpers.extend_from_slice(values(&Binding::parse(&state)?.before, &key));
+    for item in helper_values("credential.helper", false, from_home)?
+        .into_iter()
+        .chain(scoped)
+        .chain(local.iter().cloned())
+    {
+        if item.is_empty() {
+            helpers.truncate(1);
+        } else {
+            helpers.push(item);
         }
-    } else {
-        helpers.extend(scoped.lines().map(String::from));
     }
-    if helpers.iter().all(|h| {
-        matches!(
-            h.as_str(),
-            "" | "osxkeychain"
-                | "libsecret"
-                | "manager"
-                | "manager-core"
-                | "wincred"
-                | "store"
-                | "cache"
-                | "oauth"
-        )
-    }) {
+    let extended = profile::supports_existing(&p.provider);
+    if helpers.iter().all(|h| portable_helper(h, extended)) {
+        return Ok(Some(helpers));
+    }
+    ensure!(!managed || !extended, "{}", t("helper_error"));
+    Ok(None)
+}
+
+fn project_auth(p: &Profile, base: &Config) -> Result<Config> {
+    let mut result = auth::config(p)?;
+    if p.mode != "existing" {
+        return Ok(result);
+    }
+    if let Some(helpers) = existing_helpers(p, Some(base))? {
+        let key = format!("credential.{}.helper", p.url());
         result.insert(key, helpers);
     }
     Ok(result)
@@ -222,7 +299,7 @@ impl Repo {
         }
     }
     pub fn show(&self) -> Result<()> {
-        println!("{}", t(if self.global { "global" } else { "local" }));
+        ui::output(ui::section(t(if self.global { "global" } else { "local" })))?;
         if let Some(s) = &self.state {
             // 已删除的账号可能仍有本地绑定，不能将旧 ID 误显示为另一账号的新编号。
             let number =
@@ -230,7 +307,7 @@ impl Repo {
                     .ok()
                     .and_then(|id| profile::Accounts::load().ok()?.number_of(id))
                     .map_or_else(|| "—".to_owned(), |number| number.to_string());
-            println!(
+            ui::note(format!(
                 "{}  {}  {} @ {}  {}  {}",
                 t("binding"),
                 number,
@@ -238,20 +315,20 @@ impl Repo {
                 s.host,
                 s.mode,
                 s.remote
-            );
+            ));
             if !s.matches(&self.config) {
-                println!("{}", t("changed"));
+                ui::caution(t("changed"));
             }
         } else {
-            println!("{}", t("not_bound"));
+            ui::note(t("not_bound"));
         }
         for (label, key) in [("commit_name", "user.name"), ("email", "user.email")] {
             let v = self.effective(key)?;
-            println!(
+            ui::note(format!(
                 "{}  {}",
                 t(label),
                 if v.is_empty() { t("unset") } else { &v }
-            );
+            ));
         }
         Ok(())
     }
@@ -321,14 +398,11 @@ impl Repo {
         if !self.global {
             crate::projects::remember();
         }
-        println!(
-            "{}",
-            t(if self.global {
-                "global_reset"
-            } else {
-                "local_reset"
-            })
-        );
+        ui::success(t(if self.global {
+            "global_reset"
+        } else {
+            "local_reset"
+        }));
         Ok(())
     }
     fn choose_remote(&self, requested: Option<&str>, warnings: &mut Vec<String>) -> Result<String> {
@@ -355,7 +429,7 @@ impl Repo {
             t("unknown_remote")
         );
         if names.len() > 1 {
-            println!("{}", tr!("shared_remote", name));
+            ui::caution(tr!("shared_remote", name));
         }
         Ok(name.into())
     }
@@ -539,7 +613,7 @@ pub fn clone_repo(p: &Profile, address: &str, dir: Option<&str>, skip: bool) -> 
     let result = Repo::open(false).and_then(|repo| repo.bind(p, Some("origin"), true));
     env::set_current_dir(previous)?;
     result.map_err(|e| anyhow!(tr!("bind_error", dest.display(), e)))?;
-    println!("{}", tr!("cloned", dest.display()));
+    ui::success(tr!("cloned", dest.display()));
     Ok(())
 }
 

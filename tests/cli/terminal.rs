@@ -2,12 +2,13 @@ use super::{Sandbox, FULL, GITS};
 use rustix::{
     fs::{self, Mode, OFlags},
     pty::{self, OpenptFlags},
-    termios::tcgetattr,
+    termios::{tcgetattr, tcsetwinsize, Winsize},
 };
 use std::{
     fs::File,
     io::{ErrorKind, Read, Write},
-    process::Child,
+    os::unix::process::CommandExt,
+    process::{Child, Command},
     thread,
     time::{Duration, Instant},
 };
@@ -28,6 +29,17 @@ pub(super) fn interact(
     steps: &[(&str, &str)],
     exit: i32,
 ) -> String {
+    let mut cmd = s.command(bin);
+    cmd.args(args).env("TERM", "xterm-256color");
+    terminal(cmd, (100, 24), steps, exit)
+}
+
+fn terminal(
+    mut cmd: Command,
+    (cols, rows): (u16, u16),
+    steps: &[(&str, &str)],
+    exit: i32,
+) -> String {
     let mut master = File::from(pty::openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap());
     pty::grantpt(&master).unwrap();
     pty::unlockpt(&master).unwrap();
@@ -40,13 +52,25 @@ pub(super) fn interact(
         )
         .unwrap(),
     );
+    tcsetwinsize(
+        &slave,
+        Winsize {
+            ws_col: cols,
+            ws_row: rows,
+            ws_xpixel: 0,
+            ws_ypixel: 0,
+        },
+    )
+    .unwrap();
     let original = tcgetattr(&slave).unwrap();
     fs::fcntl_setfl(&master, OFlags::NONBLOCK).unwrap();
+    // crossterm 优先从 /dev/tty 获取尺寸。脱离运行 cargo 的终端，使用上面的伪终端尺寸。
+    // SAFETY: fork 与 exec 之间只调用异步信号安全的 setsid，不分配内存、不获取锁。
+    unsafe {
+        cmd.pre_exec(|| rustix::process::setsid().map(|_| ()).map_err(Into::into));
+    }
     let mut child = Session(
-        s.command(bin)
-            .args(args)
-            .env("TERM", "xterm-256color")
-            .stdin(slave.try_clone().unwrap())
+        cmd.stdin(slave.try_clone().unwrap())
             .stdout(slave.try_clone().unwrap())
             .stderr(slave.try_clone().unwrap())
             .spawn()
@@ -93,6 +117,16 @@ pub(super) fn interact(
     assert!(next.is_none(), "遗漏交互步骤 {:?}", next.map(|s| s.0));
     let text = String::from_utf8_lossy(&output);
     assert!(!text.contains("^[") && !text.contains("dummy-secret"));
+    assert_eq!(
+        text.matches("\x1b[?1049h").count(),
+        text.matches("\x1b[?1049l").count(),
+        "退出时须恢复主屏幕"
+    );
+    assert_eq!(
+        text.matches("\x1b[?25l").count(),
+        text.matches("\x1b[?25h").count(),
+        "退出时须恢复光标"
+    );
     assert_eq!(original.local_modes, tcgetattr(&slave).unwrap().local_modes);
     text.into_owned()
 }
@@ -202,4 +236,77 @@ fn only_the_list_accepts_delete_and_confirmation_is_mandatory() {
     );
     let list = s.cli(&["-l"]);
     assert!(list.contains("alice") && !list.contains("bob"));
+}
+
+#[test]
+fn styled_help_is_grouped_and_respects_terminal_capabilities() {
+    use unicode_width::UnicodeWidthStr;
+    let s = Sandbox::new();
+    let help = || {
+        let mut cmd = s.command(GITS);
+        cmd.arg("-h")
+            .env("TERM", "xterm-256color")
+            .env_remove("NO_COLOR");
+        cmd
+    };
+    let styled = terminal(help(), (96, 42), &[], 0);
+    assert!(styled.contains("\x1b[") && styled.contains("身份与绑定"));
+    assert!(styled.find("gits update 2").unwrap() < styled.find("身份与绑定").unwrap());
+    for (key, value) in [("NO_COLOR", "1"), ("TERM", "dumb")] {
+        let mut cmd = help();
+        cmd.env(key, value);
+        let narrow = terminal(cmd, (40, 24), &[], 0);
+        assert!(!narrow.contains('\x1b'));
+        assert!(narrow.contains("gits 4 -r --use-git-token") && narrow.contains("不另存"));
+        assert!(narrow.lines().all(|line| line.width() < 40), "{narrow}");
+    }
+    let plain = help().output().unwrap();
+    assert!(plain.status.success());
+    let plain = String::from_utf8(plain.stdout).unwrap();
+    assert!(!plain.contains('\x1b') && !plain.contains("身份与绑定"));
+    assert!(plain.starts_with("git-switch ") && plain.contains(" (Rust)  ·  gits"));
+}
+
+#[test]
+fn narrow_account_list_and_scrollable_details_keep_the_selection() {
+    let s = Sandbox::new();
+    s.add("alice");
+    s.add("bob");
+    s.cli(&[
+        "-u2",
+        "--note",
+        "一段很长的中文备注，便于在很小的窗口里核对换行和翻页。",
+    ]);
+    let mut cmd = s.command(GITS);
+    cmd.arg("-l")
+        .env("TERM", "xterm-256color")
+        .env("NO_COLOR", "1");
+    let output = terminal(
+        cmd,
+        (36, 7),
+        &[
+            ("›  1.", "2\r"),
+            ("Esc 返回列表", "\x1b[F"),
+            ("本地仓库", "\x1b"),
+            ("›  2.", "\x1b"),
+        ],
+        0,
+    );
+    assert!(output.contains("bob") && output.contains("2 / 2"));
+    assert!(!output.contains("\x1b[1m") && !output.contains("\x1b[38;"));
+}
+
+#[test]
+fn cancelling_details_restores_the_main_screen_before_printing_the_error() {
+    let s = Sandbox::new();
+    s.add("alice");
+    let text = interact(
+        &s,
+        GITS,
+        &["-l"],
+        &[("›  1.", "\r"), ("Esc 返回列表", "\x03")],
+        130,
+    );
+    assert!(text.rfind("\x1b[?1049l").unwrap() < text.rfind("已取消").unwrap());
+    assert!(s.cli(&["-l"]).contains("alice"));
 }

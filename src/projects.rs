@@ -54,7 +54,7 @@ fn record() -> Result<()> {
 }
 pub fn remember() {
     if record().is_err() {
-        eprintln!("{}", t("index_error"));
+        crate::ui::warning(t("index_error"));
     }
 }
 pub fn clear() -> Result<()> {
@@ -187,6 +187,12 @@ fn helper(value: &str) -> String {
     match value {
         "" => "",
         "manager" | "manager-core" => "GCM",
+        _ if Path::new(value).file_name().is_some_and(|name| {
+            name == "git-credential-manager" || name == "git-credential-manager.exe"
+        }) =>
+        {
+            "GCM"
+        }
         "store" | "osxkeychain" | "cache" | "wincred" | "libsecret" | "oauth" => value,
         _ if value.contains("GCM_NAMESPACE=git-switch-") => "GCM (git-switch)",
         _ if value.contains("gh auth git-credential") => "GitHub CLI",
@@ -344,6 +350,8 @@ impl Candidates {
                 account: user,
                 note: String::new(),
                 mode: "existing".into(),
+                legacy_auth: false,
+                gitee_oauth: false,
                 host,
                 protocol: proto,
                 key: String::new(),
@@ -407,8 +415,8 @@ pub fn import(db: &mut Accounts) -> Result<()> {
             data.inspect(&global, Some(&path), &config);
         }
     }
-    println!("{}", t("get"));
-    crate::cli::table(data.rows);
+    crate::ui::output(crate::ui::section(t("get")))?;
+    crate::ui::output(crate::ui::table(data.rows).join("\n"))?;
     if !data.profiles.is_empty() {
         db.change(|db| {
             for p in &mut db.profiles {
@@ -422,6 +430,7 @@ pub fn import(db: &mut Accounts) -> Result<()> {
             Ok(())
         })?;
     }
-    println!("\n{}", t("imported"));
+    crate::ui::output("")?;
+    crate::ui::note(t("imported"));
     Ok(())
 }

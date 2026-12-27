@@ -28,6 +28,12 @@ pub const MODES: [(&str, &str); 4] = [
     ("token", "token"),
     ("browser", "browser"),
 ];
+pub fn supports_existing(provider: &str) -> bool {
+    matches!(provider, "github" | "gitee" | "gitea")
+}
+pub fn gitee_cloud(provider: &str, host: &str, web_base: &str) -> bool {
+    provider == "gitee" && host == "gitee.com" && web_base.is_empty()
+}
 pub fn dual_host(provider: &str) -> bool {
     matches!(
         provider,
@@ -129,6 +135,12 @@ pub struct Profile {
     pub account: String,
     pub note: String,
     pub mode: String,
+    // 旧版“密码 / Token”档案无法推断凭证种类，只有用户明确确认后才能复用。
+    #[serde(skip)]
+    pub legacy_auth: bool,
+    // 原生授权使用独立凭证槽，旧版通用 OAuth 档案继续交给 GCM。
+    #[serde(skip)]
+    pub gitee_oauth: bool,
     pub host: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub web_base: String,
@@ -205,6 +217,17 @@ pub fn check_key_file(path: &Path) -> Result<()> {
 }
 
 impl Profile {
+    pub fn matches_login(&self, login: &str, email: Option<&str>) -> bool {
+        login.eq_ignore_ascii_case(&self.account)
+            || (self.account.contains('@')
+                && email.is_some_and(|value| value.eq_ignore_ascii_case(&self.account)))
+    }
+
+    pub fn can_confirm_token(&self) -> bool {
+        supports_existing(&self.provider)
+            && (self.mode == "existing" || (self.mode == "password" && self.legacy_auth))
+    }
+
     pub fn login_name(&self) -> &str {
         if self.mode == "browser" && self.provider == "gitlab" {
             "oauth2"
@@ -230,6 +253,9 @@ impl Profile {
         self.managed() || !self.api_scopes.is_empty()
     }
     pub fn mode_label(&self) -> &'static str {
+        if self.gitee_oauth {
+            return t("gitee_oauth");
+        }
         t(MODES
             .iter()
             .find(|m| m.0 == self.mode)
@@ -254,6 +280,15 @@ impl Profile {
     }
     pub fn validate_connection(&self) -> Result<()> {
         ensure!(self.id > 0, "{}", t("bad_id"));
+        ensure!(
+            !self.gitee_oauth
+                || (gitee_cloud(&self.provider, &self.host, &self.web_base)
+                    && self.mode == "browser"
+                    && self.protocol == "https"
+                    && self.org.is_empty()),
+            "{}",
+            t("bad_host")
+        );
         for field in [
             &self.name,
             &self.email,
@@ -274,7 +309,7 @@ impl Profile {
                 t("bad_field")
             );
         }
-        // existing 仅用于本机 Git 配置导入和读取历史档案。
+        // 仍允许读取其他平台导入的 existing 档案。
         ensure!(
             self.mode == "existing" || MODES.iter().any(|m| m.0 == self.mode),
             "{}",
@@ -358,6 +393,11 @@ impl Profile {
 pub struct Accounts {
     #[serde(default)]
     separate_auth: bool,
+    // 1.1.2 严格检查 Profile 字段，把迁移标记放在可扩展的档案列表层。
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    legacy_auth_ids: BTreeSet<u64>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    gitee_oauth_ids: BTreeSet<u64>,
     pub next_id: u64,
     pub profiles: Vec<Profile>,
     #[serde(skip)]
@@ -370,6 +410,8 @@ impl Accounts {
         let Some(bytes) = &original else {
             return Ok(Self {
                 separate_auth: true,
+                legacy_auth_ids: BTreeSet::new(),
+                gitee_oauth_ids: BTreeSet::new(),
                 next_id: 1,
                 profiles: vec![],
                 original: None,
@@ -380,9 +422,13 @@ impl Accounts {
         db.profiles.sort_by_key(|p| p.id);
         let mut last = 0;
         for p in &mut db.profiles {
+            p.gitee_oauth = db.gitee_oauth_ids.contains(&p.id);
             // 旧版把密码和令牌都写成 token。未经明确选择，不把它用作 API 令牌。
             if !db.separate_auth && p.mode == "token" {
                 p.mode = "password".into();
+                p.legacy_auth = supports_existing(&p.provider);
+            } else if p.mode == "password" {
+                p.legacy_auth = db.legacy_auth_ids.contains(&p.id);
             }
             if p.id <= last || p.validate().is_err() {
                 return Err(invalid());
@@ -412,6 +458,18 @@ impl Accounts {
         locked(&path, |tmp| {
             ensure!(read(&path)? == self.original, "{}", t("profiles_changed"));
             mutate(self)?;
+            self.legacy_auth_ids = self
+                .profiles
+                .iter()
+                .filter(|p| p.legacy_auth && p.mode == "password")
+                .map(|p| p.id)
+                .collect();
+            self.gitee_oauth_ids = self
+                .profiles
+                .iter()
+                .filter(|p| p.gitee_oauth)
+                .map(|p| p.id)
+                .collect();
             written = serde_json::to_vec_pretty(self)?;
             fs::write(tmp, &written)?;
             Ok(())

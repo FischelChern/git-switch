@@ -53,37 +53,53 @@ fn server_at(base: &'static str, expected: &'static [(&str, u16)]) -> (String, J
     listener.set_nonblocking(true).unwrap();
     let handle = thread::spawn(move || {
         for (token, status) in expected {
-            let deadline = Instant::now() + Duration::from_secs(15);
-            let mut stream = loop {
-                match listener.accept() {
-                    Ok((socket, _)) => break socket,
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                        assert!(Instant::now() < deadline, "缺少 API 请求");
-                        thread::sleep(Duration::from_millis(5));
+            for identity in [true, false] {
+                let deadline = Instant::now() + Duration::from_secs(15);
+                let mut stream = loop {
+                    match listener.accept() {
+                        Ok((socket, _)) => break socket,
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            assert!(Instant::now() < deadline, "缺少 API 请求");
+                            thread::sleep(Duration::from_millis(5));
+                        }
+                        Err(e) => panic!("{e}"),
                     }
-                    Err(e) => panic!("{e}"),
+                };
+                stream.set_nonblocking(false).unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                let mut lines = BufReader::new(&stream).lines().map(Result::unwrap);
+                let request = lines.next().unwrap();
+                assert!(!request.contains("dummy-secret"));
+                if identity {
+                    assert!(request.starts_with(&format!("GET {base}/api/v5/user HTTP/")));
+                } else {
+                    assert!(request.starts_with(&format!("GET {base}/api/v5/user/repos?")));
+                    assert!(request.contains("affiliation=admin&visibility=all"));
+                    assert!(!request.contains("type="));
                 }
-            };
-            stream.set_nonblocking(false).unwrap();
-            stream
-                .set_read_timeout(Some(Duration::from_secs(3)))
-                .unwrap();
-            let mut lines = BufReader::new(&stream).lines().map(Result::unwrap);
-            let request = lines.next().unwrap();
-            assert!(
-                request.starts_with(&format!("GET {base}/api/v5/user/repos?"))
-                    && !request.contains("dummy-secret")
-            );
-            let header = lines
-                .take_while(|line| !line.is_empty())
-                .find(|line| line.to_ascii_lowercase().starts_with("authorization:"))
-                .unwrap();
-            assert_eq!(
-                header.split_once(": ").unwrap().1,
-                format!("Bearer {token}")
-            );
-            let body = r#"[{"full_name":"alice/demo-repo","private":true},{"full_name":"lab/team-repo","private":true,"owner":{"type":"Organization"}}]"#;
-            write!(stream, "HTTP/1.1 {status} Test\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+                let header = lines
+                    .take_while(|line| !line.is_empty())
+                    .find(|line| line.to_ascii_lowercase().starts_with("authorization:"))
+                    .unwrap();
+                assert_eq!(
+                    header.split_once(": ").unwrap().1,
+                    format!("Bearer {token}")
+                );
+                let mismatch = *token == "dummy-secret-wrong-account";
+                let body = if mismatch {
+                    r#"{"login":"other"}"#
+                } else if identity {
+                    r#"{"login":"Alice"}"#
+                } else {
+                    r#"[{"full_name":"alice/demo-repo","private":true},{"full_name":"lab/team-repo","private":true,"namespace":{"type":"enterprise","path":"lab"}}]"#
+                };
+                write!(stream, "HTTP/1.1 {status} Test\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+                if *status != 200 || mismatch {
+                    break;
+                }
+            }
         }
     });
     (origin, handle)
@@ -243,7 +259,12 @@ fn previous_combined_profile_never_sends_a_login_password_as_a_gitee_token() {
         &s,
         GITS,
         &["1", "-r"],
-        &[HTTP, (PROMPT, "dummy-secret-api\r"), DONE],
+        &[
+            HTTP,
+            ("另存为此档案的 API 令牌", "n\r"),
+            (PROMPT, "dummy-secret-api\r"),
+            DONE,
+        ],
         0,
     );
     assert_eq!(ops(&s).lines().count(), 1);
@@ -333,5 +354,246 @@ fn explicit_token_reuses_the_git_slot_and_mode_changes_remove_only_old_credentia
     assert!(out.contains("demo-repo"));
     assert!(!ops(&s).lines().last().unwrap().contains("-api-"));
     assert!(!db(&s).contains("dummy-secret"));
+    task.join().unwrap();
+}
+
+#[test]
+fn existing_token_requires_confirmation_and_keeps_the_external_credential_independent() {
+    let s = Sandbox::new();
+    manager(&s);
+    let (origin, task) = server(&[
+        ("dummy-secret-external", 200),
+        ("dummy-secret-external", 200),
+        ("dummy-secret-external", 200),
+        ("dummy-secret-wrong-account", 200),
+    ]);
+    s.executable(
+        "git-credential-external",
+        r#"
+set -eu
+echo "$1" >> "$HOME/external-ops"
+test "$1" = get
+test "$GIT_TERMINAL_PROMPT" = 0
+test "$GCM_INTERACTIVE" = never
+grep -q '^username=alice$'
+echo username=alice
+echo password=dummy-secret-external"#,
+    );
+    s.git(&["config", "--global", "credential.helper", "external"]);
+    s.invoke(
+        GITS,
+        &[
+            "add",
+            "--provider",
+            "gitee",
+            "--host",
+            &origin,
+            "--mode",
+            "existing",
+            "--account",
+            "alice",
+            "--email",
+            "a@b",
+        ],
+        "y\n",
+        true,
+    );
+    let history = s.dir().join("external-ops");
+    let before = db(&s);
+    let failed = s.invoke(GITS, &["1", "-r"], "y\n", false);
+    assert!(failed.contains("--use-git-token"));
+    assert!(!history.exists() && ops(&s).is_empty());
+    let once = s.invoke(GITS, &["1", "-r", "--use-git-token"], "y\n", true);
+    assert!(once.contains("lab/team-repo") && !once.contains("dummy-secret"));
+    assert_eq!(db(&s), before);
+    assert!(ops(&s).is_empty());
+    let out = interact(
+        &s,
+        GITS,
+        &["1", "-r"],
+        &[HTTP, ("另存为此档案的 API 令牌", "y\r"), DONE],
+        0,
+    );
+    assert!(out.contains("已为该账号保存"));
+    s.invoke(GITS, &["1", "-r"], "y\n", true);
+    let cache = s.dir().join("git-switch/repositories/1.json");
+    let before = (db(&s), ops(&s), fs::read(&cache).unwrap());
+    let denied = interact(
+        &s,
+        GITS,
+        &["1", "-r", "--ask-token"],
+        &[HTTP, (PROMPT, "dummy-secret-wrong-account\r")],
+        1,
+    );
+    assert!(denied.contains("API 账号与档案不匹配"));
+    assert_eq!((db(&s), ops(&s), fs::read(&cache).unwrap()), before);
+    s.cli(&["-d1", "-y"]);
+    assert_eq!(fs::read_to_string(history).unwrap(), "get\nget\n");
+    assert_eq!(ops(&s).lines().count(), 3);
+    assert!(ops(&s).lines().all(|line| line.contains("-api-")));
+    task.join().unwrap();
+}
+
+#[test]
+fn fresh_password_cannot_be_reused_and_confirmed_legacy_token_survives_metadata_edit() {
+    let s = Sandbox::new();
+    manager(&s);
+    let (origin, task) = server(&[("dummy-secret-git", 200)]);
+    add(&s, &origin, "password");
+    let before = ops(&s);
+    s.invoke(GITS, &["1", "-r", "--use-git-token"], "y\n", false);
+    assert_eq!(ops(&s), before);
+    let mut legacy: serde_json::Value = serde_json::from_str(&db(&s)).unwrap();
+    legacy.as_object_mut().unwrap().remove("separate_auth");
+    legacy["profiles"][0]["mode"] = "token".into();
+    fs::write(s.dir().join("git-switch/accounts.json"), legacy.to_string()).unwrap();
+    s.invoke(GITS, &["-u1", "--note", "legacy"], "y\n", true);
+    let before = db(&s);
+    assert!(s
+        .invoke(GITS, &["1", "-r", "--use-git-token"], "y\n", true)
+        .contains("demo-repo"));
+    assert_eq!(db(&s), before);
+    assert_eq!(ops(&s).matches("get ").count(), 1);
+    assert!(!ops(&s).contains("-api-"));
+    task.join().unwrap();
+    interact(
+        &s,
+        GITS,
+        &["-u1", "--login"],
+        &[HTTP, ("Git 密码（隐藏输入） >", "dummy-secret-new\r")],
+        0,
+    );
+    assert!(!db(&s).contains("legacy_auth"));
+    let before = ops(&s);
+    s.invoke(GITS, &["1", "-r", "--use-git-token"], "y\n", false);
+    assert_eq!(ops(&s), before);
+}
+
+#[test]
+fn wrong_external_identity_and_git_switch_managed_helpers_are_rejected() {
+    let s = Sandbox::new();
+    s.cli(&[
+        "add",
+        "--mode",
+        "existing",
+        "--provider",
+        "github",
+        "--account",
+        "alice",
+        "--email",
+        "a@b",
+    ]);
+    s.executable(
+        "git-credential-wrong",
+        "cat >/dev/null; echo username=bob; echo password=dummy-secret",
+    );
+    s.git(&["config", "--global", "credential.helper", "wrong"]);
+    let args = ["1", "-r", "--use-git-token"];
+    let out = s.fail(&args);
+    assert!(out.contains("与档案不匹配") && !out.contains("dummy-secret"));
+    s.git(&[
+        "config",
+        "--global",
+        "credential.https://github.com.helper",
+        "!env GCM_NAMESPACE=git-switch-fake touch called",
+    ]);
+    assert!(s.fail(&args).contains("与档案不匹配"));
+    assert!(!s.dir().join("called").exists());
+}
+
+#[test]
+fn external_helper_overrides_a_global_managed_account_for_git_and_api() {
+    let s = Sandbox::new();
+    manager(&s);
+    let (origin, task) = server(&[("dummy-secret-external", 200)]);
+    let helper = s.dir().join("git-credential-native");
+    s.executable("git-credential-native",
+        "test \"$1\" = get && cat >/dev/null && echo username=alice && echo password=dummy-secret-external");
+    let key = format!("credential.{origin}.helper");
+    s.git(&["config", "--global", &key, helper.to_str().unwrap()]);
+    add(&s, &origin, "token");
+    s.invoke(
+        GITS,
+        &[
+            "add",
+            "--provider",
+            "gitee",
+            "--mode",
+            "existing",
+            "--host",
+            &origin,
+            "--account",
+            "alice",
+            "--email",
+            "a@b",
+        ],
+        "y\n",
+        true,
+    );
+    s.cli(&["-g", "1", "-y"]);
+    let global = s.git(&["config", "--global", "--get-all", &key]);
+    assert!(global.contains("GCM_NAMESPACE=git-switch-"));
+    s.repo(&format!("{origin}/alice/demo.git"));
+    s.invoke(GITS, &["2", "-r", "--use-git-token"], "y\n", true);
+    for (profile, expected) in [("1", "git"), ("2", "external")] {
+        s.cli(&[profile, "-y"]);
+        let cred = s.invoke(
+            "git",
+            &["credential", "fill"],
+            &format!("url={origin}/alice/demo.git\n\n"),
+            true,
+        );
+        assert!(cred.contains(&format!("password=dummy-secret-{expected}")));
+    }
+    assert_eq!(global, s.git(&["config", "--global", "--get-all", &key]));
+    s.cli(&["reset", "-y"]);
+    s.cli(&["-g", "reset", "-y"]);
+    assert_eq!(
+        s.git(&["config", "--global", &key]),
+        helper.to_str().unwrap()
+    );
+    task.join().unwrap();
+}
+
+#[test]
+fn a_saved_api_token_for_a_different_user_can_be_replaced_without_touching_git() {
+    let s = Sandbox::new();
+    manager(&s);
+    let (origin, task) = server(&[
+        ("dummy-secret-old", 200),
+        ("dummy-secret-wrong-account", 200),
+        ("dummy-secret-new", 200),
+        ("dummy-secret-new", 200),
+    ]);
+    add(&s, &origin, "password");
+    interact(
+        &s,
+        GITS,
+        &["1", "-r"],
+        &[HTTP, (PROMPT, "dummy-secret-old\r"), DONE],
+        0,
+    );
+    let log = ops(&s);
+    let api = log
+        .lines()
+        .find(|line| line.contains("-api-"))
+        .unwrap()
+        .strip_prefix("store ")
+        .unwrap();
+    fs::write(
+        s.dir().join(format!("vault-{api}")),
+        "username=alice\npassword=dummy-secret-wrong-account\n",
+    )
+    .unwrap();
+    let out = interact(
+        &s,
+        GITS,
+        &["1", "-r"],
+        &[HTTP, (PROMPT, "dummy-secret-new\r"), DONE],
+        0,
+    );
+    assert!(out.contains("API 账号与档案不匹配"));
+    s.invoke(GITS, &["1", "-r"], "y\n", true);
+    assert!(ops(&s).lines().skip(1).all(|line| line.contains("-api-")));
     task.join().unwrap();
 }

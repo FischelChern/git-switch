@@ -4,9 +4,9 @@
 
 Ganti akun Git per repositori, tetapkan akun global, dan klon berdasarkan nomor. Kedua perintah memakai profil yang sama. `git switch` tetap digunakan untuk berganti cabang.
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
-[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
 [English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
@@ -15,7 +15,7 @@ Ganti akun Git per repositori, tetapkan akun global, dan klon berdasarkan nomor.
 [📥 Instalasi](#install) · [🚀 Mulai](#quickstart) · [⌨️ Perintah](#commands) · [👤 Akun](#accounts) · [📚 Repositori](#repositories) · [🔐 Autentikasi](#authentication) · [⚙️ Pengaturan](#settings) · [🛠️ Pengembangan](#development)
 
 > [!NOTE]
-> Mulai [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2), pilih kata sandi, kunci SSH, token, atau masuk melalui peramban. Jika diperlukan token API terpisah, token akan disimpan untuk profil tersebut setelah kueri pertama berhasil. Gunakan `--ask-token` untuk satu kueri tanpa menyimpannya.
+> Di [v1.2.0](https://github.com/FischelChern/git-switch/releases/tag/v1.2.0), masuk ke Gitee.com lewat peramban atau gunakan kembali kredensial Git untuk GitHub, Gitee, dan Gitea. Gunakan `--ask-token` untuk satu kueri tanpa menyimpan token.
 
 <a name="install"></a>
 
@@ -42,7 +42,7 @@ Gunakan nama lengkap dengan awalan `@fischelchern/`. Kedua perintah `git-switch`
 Sesi Bash login dan interaktif memuat direktori perintah npm. Instalasi lama yang muncul lebih awal di PATH tetap diprioritaskan. Periksa jalurnya dengan `type -a gits git-switch` di Bash atau Zsh, atau `Get-Command gits, git-switch -All` di PowerShell.
 
 > [!TIP]
-> Jika unduhan GitHub kehabisan waktu dan `HTTPS_PROXY` sudah diatur, pakai [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) saat memasang dengan Node.js 22.21.x atau 24+. Di npm 11.21, tambahkan [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) untuk mengizinkan skrip paket ini sekali saja.
+> Pada [Node.js 22.x mulai 22.21 atau versi 24 ke atas](https://nodejs.org/en/learn/http/enterprise-network-configuration), penginstal otomatis memakai `HTTPS_PROXY` dan mengikuti `NO_PROXY`. Atur `NODE_USE_ENV_PROXY=0` untuk menonaktifkan proksi otomatis. Versi lama memakai koneksi langsung. Di npm 11.21, tambahkan [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) untuk mengizinkan skrip paket ini sekali saja.
 >
 > Penginstal mencoba hingga tiga kali jika terjadi kesalahan jaringan sementara. Jika unduhan metadata rilis atau berkas biner gagal, periksa koneksi dan pengaturan proksi. Instalasi langsung berhenti jika checksum atau versi tidak cocok.
 
@@ -66,15 +66,6 @@ npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/mai
 | Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
 
 Periksa berkas dengan [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS). Ubah namanya menjadi `git-switch` atau `git-switch.exe` di Windows. Beri izin eksekusi pada macOS atau Linux, lalu letakkan berkas di PATH. Salin sebagai `gits` atau `gits.exe` untuk perintah singkat. Ganti atau hapus kedua berkas secara manual.
-
-### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
-
-Jika memiliki akses ke GitHub Packages, masuk dengan nama pengguna GitHub dan token akses pribadi klasik dengan izin [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry). Masukkan token hanya saat diminta kata sandi. Login ini terpisah dari profil Git.
-
-```sh
-npm login --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
-```
 
 ### 🦀 Kompilasi dari sumber
 
@@ -137,6 +128,7 @@ Pilih remote dengan `--remote upstream`. Perintah `gits -g 1` menetapkan akun gl
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | Klon dari nomor daftar terakhir |
 | `gits 1 clone URL` | `gits 1 -c URL` | Klon dan tautkan akun |
 | `gits 1 -r --ask-token` | — | Minta token API untuk daftar ini saja tanpa menyimpannya |
+| `gits 1 -r --use-git-token` | — | Konfirmasikan kredensial Git adalah token lalu gunakan sekali tanpa menyimpan salinan |
 | `gits current` | `gits -g current` | Akun tertaut |
 | `gits reset` | `gits -g reset` | Pulihkan konfigurasi awal |
 | `gits setting` | `gits -s` | Pengaturan |
@@ -173,7 +165,11 @@ Nomor merujuk pada daftar terakhir yang berhasil dimuat untuk akun tersebut. Nom
 
 Untuk profil kata sandi dan SSH, `gits 1 -r` meminta token API dengan izin baca repositori tanpa menampilkan masukan. Setelah kueri berhasil, Git Credential Manager menyimpannya untuk profil ini secara terpisah dari kata sandi Git atau kunci SSH. Kueri berikutnya akan menggunakannya kembali. Jika server menolak token tersimpan, masukkan token baru atau tekan `Esc` untuk kembali. API RPC Gitblit menggunakan kata sandi akun melalui HTTP Basic.
 
-Profil token dan peramban menggunakan kembali kredensial masuk. `gits 1 -r --ask-token` memakai token sementara untuk satu kueri tanpa mengubah kredensial tersimpan. Untuk Gitee, gunakan [token pribadi](https://gitee.com/profile/personal_access_tokens) dari akun yang sama.
+Profil token dan peramban menggunakan kembali kredensial masuk. `gits 1 -r --ask-token` memakai token sementara untuk satu kueri tanpa mengubah kredensial tersimpan. Jika memasukkan token Gitee secara manual, gunakan [token pribadi](https://gitee.com/profile/personal_access_tokens) dari akun yang sama.
+
+Untuk kredensial yang ada atau profil gabungan lama, pilih `y` hanya jika kredensial tersimpan adalah token pribadi. `gits 1 -r` memeriksa akun dan menyimpan salinan untuk API setelah semua halaman terbaca. Pilih `n` untuk memasukkan token lain. `gits 1 -r --use-git-token` memakai token sekali tanpa menyimpan salinan. Jangan pakai opsi ini untuk kata sandi.
+
+Token terperinci GitHub perlu akses baca Metadata dan, untuk mengkloning repositori privat, Contents. Di Gitee beri akses baca akun dan repositori serta gunakan token HTTPS dengan autentikasi dua faktor. Gitea memerlukan `read:user` dan `read:repository`. `read:organization` membantu mengenali organisasi.
 
 ```sh
 gits 1 -r
@@ -214,16 +210,22 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-1. **Kata sandi akun** (bawaan) · `--mode password`
+1. **Kata sandi akun** · `--mode password`
 2. **Kunci privat SSH** · `--mode ssh`
 3. **Token** · `--mode token`
 4. **Masuk lewat peramban** · `--mode browser`
+
+GitHub, Gitee, dan Gitea mendukung `--mode existing` untuk menggunakan pembantu kredensial Git. Di GitHub.com opsi ini menggantikan kata sandi di nomor 1 dan token (3) menjadi pilihan bawaan. Di Gitee dan Gitea nomor 5.
 
 Gunakan kata sandi hanya jika server mendukungnya. Profil lama dengan pilihan gabungan dianggap memakai kata sandi. Untuk memakai satu token untuk Git dan API, jalankan `gits -u 1 --mode token --login`.
 
 Pilih platform dan opsi hosting bila tersedia. Hanya server sendiri yang memerlukan alamat. Setelah otorisasi di browser, konfirmasikan nama dan email commit atau isi email jika belum ada. Tekan Esc untuk membatalkan. Batas waktunya lima menit.
 
 Masuk melalui peramban menggunakan [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) untuk GitHub, GitLab, Bitbucket, dan Azure DevOps. Server sendiri mungkin memerlukan OAuth. Kata sandi dan token memerlukan GCM serta penyimpanan kredensial sistem, yaitu Secret Service di Linux. OpenSSH menggunakan jalur kunci yang sudah ada.
+
+Untuk **Gitee.com**, jalankan `gits add --provider gitee --mode browser`. Pengguna tidak perlu membuat token pribadi atau mengatur Git OAuth.
+
+[Layanan otorisasi git-switch](https://github.com/FischelChern/git-switch/blob/main/services/gitee-oauth/README.md) menukar kode dengan token lalu meneruskannya ke CLI. Izin yang diminta adalah `user_info` dan `projects`. Gitee menggabungkan izin melihat, membuat, dan memperbarui proyek dalam `projects`. Daftar repositori hanya memerlukan pembacaan data.
 
 Untuk server sendiri, masukkan URL terlebih dahulu, misalnya `https://git.example.org:8443/git`. Untuk port SSH khusus gunakan `ssh://git.example.org:2222`. Layanan lain memerlukan server yang mendukung [OAuth generik GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) untuk login melalui browser.
 

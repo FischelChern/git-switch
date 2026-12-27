@@ -1,4 +1,8 @@
-use crate::{i18n::t, menu};
+use crate::{
+    i18n::t,
+    menu,
+    ui::{self, Tone},
+};
 use anyhow::{bail, Result};
 use crossterm::{
     cursor::MoveToColumn,
@@ -7,7 +11,7 @@ use crossterm::{
         KeyModifiers,
     },
     execute, queue,
-    terminal::{self, Clear, ClearType},
+    terminal::{Clear, ClearType},
 };
 use std::{
     fmt,
@@ -40,12 +44,17 @@ fn control(key: KeyEvent) -> bool {
     key.modifiers.contains(KeyModifiers::CONTROL) && !key.modifiers.contains(KeyModifiers::ALT)
 }
 
-fn columns() -> usize {
-    terminal::size()
-        .map(|s| s.0)
-        .ok()
-        .filter(|&w| w >= 12)
-        .unwrap_or(100) as usize
+fn prefix(prompt: &str, cols: usize) -> String {
+    let label = ui::fit(prompt, cols.saturating_sub(10));
+    if label.is_empty() {
+        if cols < 6 {
+            ">".into()
+        } else {
+            "  > ".into()
+        }
+    } else {
+        format!("  {label} > ")
+    }
 }
 
 #[derive(Default)]
@@ -109,9 +118,9 @@ impl Editor {
 
     // 只把可显示的一行写到终端，保留中文字符的实际列宽。隐藏输入不调用此方法。
     fn draw(&self, out: &mut impl Write, prompt: &str) -> Result<()> {
-        let cols = columns() - 1;
-        let label = menu::fit(prompt, cols - 8);
-        let available = cols - label.width() - 3;
+        let cols = ui::size().0;
+        let label = prefix(prompt, cols);
+        let available = cols.saturating_sub(label.width());
         let mut start = self.cursor;
         let mut width = 0;
         for (i, c) in self.value[..self.cursor].char_indices().rev() {
@@ -126,11 +135,16 @@ impl Editor {
         let right = if width == available {
             String::new()
         } else {
-            menu::fit(after, available - width)
+            ui::fit(after, available - width)
         };
         queue!(out, MoveToColumn(0), Clear(ClearType::CurrentLine))?;
-        write!(out, "{label} > {}{right}", &self.value[start..self.cursor])?;
-        queue!(out, MoveToColumn((label.width() + 3 + width) as u16))?;
+        write!(
+            out,
+            "{}{}{right}",
+            Tone::Accent.paint(&label),
+            &self.value[start..self.cursor]
+        )?;
+        queue!(out, MoveToColumn((label.width() + width) as u16))?;
         out.flush()?;
         Ok(())
     }
@@ -138,18 +152,23 @@ impl Editor {
 
 fn edit(out: &mut impl Write, prompt: &str, hidden: bool) -> Result<Zeroizing<String>> {
     let mut editor = Editor::default();
-    if hidden {
-        write!(out, "{prompt} > ")?;
-        out.flush()?;
-    }
-    // 长地址和多行操作警告必须完整可见，编辑时只刷新最后一行。
-    let prompt = if !hidden && (prompt.contains('\n') || prompt.width() + 9 > columns()) {
-        write!(out, "{}\r\n", prompt.replace('\n', "\r\n"))?;
-        ""
+    // 长地址和警告必须完整可见，确认选项留在输入行。只刷新可见字段。
+    let cols = ui::size().0;
+    let prompt = if prompt.contains('\n') || prompt.width() + 10 > cols {
+        let (message, suffix) = prompt
+            .strip_suffix(" [y/N]")
+            .map_or((prompt, ""), |s| (s, "[y/N]"));
+        for line in ui::wrap(message, cols.saturating_sub(2)) {
+            write!(out, "  {line}\r\n")?;
+        }
+        suffix
     } else {
         prompt
     };
-    if !hidden {
+    if hidden {
+        write!(out, "{}", Tone::Accent.paint(&prefix(prompt, cols)))?;
+        out.flush()?;
+    } else {
         editor.draw(out, prompt)?;
     }
     loop {

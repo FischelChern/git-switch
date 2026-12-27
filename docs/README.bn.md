@@ -4,9 +4,9 @@
 
 প্রতি রিপোজিটরির জন্য Git অ্যাকাউন্ট বাছুন, গ্লোবাল ডিফল্ট ঠিক করুন এবং নম্বর দিয়ে ক্লোন করুন। দুটি কমান্ড একই প্রোফাইল ব্যবহার করে। `git switch` আগের মতো ব্রাঞ্চ বদলায়।
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
-[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
 [English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
@@ -15,7 +15,7 @@
 [📥 ইনস্টল](#install) · [🚀 শুরু করুন](#quickstart) · [⌨️ কমান্ড](#commands) · [👤 অ্যাকাউন্ট](#accounts) · [📚 রিপোজিটরি](#repositories) · [🔐 প্রমাণীকরণ](#authentication) · [⚙️ সেটিংস](#settings) · [🛠️ ডেভেলপমেন্ট](#development)
 
 > [!NOTE]
-> [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) থেকে পাসওয়ার্ড, SSH কী, টোকেন বা ব্রাউজারে লগইন বেছে নিতে পারেন। আলাদা API টোকেন প্রয়োজন হলে প্রথম সফল অনুসন্ধানের পর সেটি সংশ্লিষ্ট প্রোফাইলে সংরক্ষিত হয়। সংরক্ষণ না করে একবার ব্যবহারের জন্য `--ask-token` দিন।
+> [v1.2.0](https://github.com/FischelChern/git-switch/releases/tag/v1.2.0) সংস্করণে ব্রাউজার থেকে Gitee.com-এ প্রবেশ করুন অথবা GitHub, Gitee ও Gitea-তে বিদ্যমান Git পরিচয়পত্র ব্যবহার করুন। টোকেন না রেখে একবার অনুসন্ধানের জন্য `--ask-token` দিন।
 
 <a name="install"></a>
 
@@ -42,7 +42,7 @@ gits -v
 Bash-এর লগইন ও ইন্টার‌্যাক্টিভ সেশন দুটোতেই npm কমান্ডের ডিরেক্টরি লোড হয়। PATH-এ পুরোনো সংস্করণ আগে থাকলে সেটিই চলবে। পাথ যাচাই করতে Bash বা Zsh-এ `type -a gits git-switch` অথবা PowerShell-এ `Get-Command gits, git-switch -All` চালান।
 
 > [!TIP]
-> GitHub থেকে ডাউনলোডের সময় ফুরিয়ে গেলে এবং `HTTPS_PROXY` আগে থেকেই সেট থাকলে, Node.js 22.21.x বা 24+ দিয়ে ইনস্টলের সময় [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) ব্যবহার করুন। npm 11.21-এ শুধু এই ইনস্টলের জন্য প্যাকেজের স্ক্রিপ্ট চালানোর অনুমতি দিতে [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) যোগ করুন।
+> [Node.js 22.x শাখায় 22.21 থেকে এবং 24 বা পরের সংস্করণে](https://nodejs.org/en/learn/http/enterprise-network-configuration) ইনস্টলার `HTTPS_PROXY` ও `NO_PROXY` ব্যবহার করে। স্বয়ংক্রিয় প্রক্সি বন্ধ করতে `NODE_USE_ENV_PROXY=0` সেট করুন। পুরোনো সংস্করণ সরাসরি সংযোগ করে। npm 11.21-এ শুধু এই ইনস্টলের জন্য প্যাকেজের স্ক্রিপ্ট চালানোর অনুমতি দিতে [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) যোগ করুন।
 >
 > সাময়িক নেটওয়ার্ক সমস্যায় ইনস্টলার সর্বোচ্চ তিনবার চেষ্টা করে। সংস্করণের তথ্য বা বাইনারি ডাউনলোড করা না গেলে নেটওয়ার্ক ও প্রক্সি সেটিংস পরীক্ষা করুন। চেকসাম বা সংস্করণ না মিললে ইনস্টলেশন সঙ্গে সঙ্গে বন্ধ হয়।
 
@@ -66,15 +66,6 @@ npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/mai
 | Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
 
 [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS) দিয়ে ফাইল যাচাই করুন। নাম দিন `git-switch`, Windows-এ `git-switch.exe`। macOS ও Linux-এ চালানোর অনুমতি দিয়ে ফাইলটি PATH-এর কোনো ডিরেক্টরিতে রাখুন। ছোট কমান্ডের জন্য `gits` বা `gits.exe` নামে একটি কপি রাখুন। আপডেট বা আনইনস্টল করতে নিজেই ফাইল দুটি বদলান বা মুছুন।
-
-### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
-
-GitHub Packages ব্যবহারের অনুমতি থাকলে GitHub ব্যবহারকারীর নাম এবং [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) অনুমতিসহ ক্লাসিক ব্যক্তিগত অ্যাক্সেস টোকেন দিয়ে লগইন করুন। শুধু পাসওয়ার্ড চাওয়ার সময় টোকেন দিন। এই লগইন Git অ্যাকাউন্ট থেকে আলাদা।
-
-```sh
-npm login --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
-```
 
 ### 🦀 সোর্স থেকে বিল্ড
 
@@ -137,6 +128,7 @@ gits current
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | শেষ তালিকার নম্বর দিয়ে ক্লোন করুন |
 | `gits 1 clone URL` | `gits 1 -c URL` | ক্লোন করে অ্যাকাউন্ট যুক্ত করুন |
 | `gits 1 -r --ask-token` | — | শুধু এই তালিকার জন্য API টোকেন নিন, সংরক্ষণ করবেন না |
+| `gits 1 -r --use-git-token` | — | সংরক্ষিত Git পরিচয়পত্রটি টোকেন নিশ্চিত করে কপি না রেখে একবার ব্যবহার করুন |
 | `gits current` | `gits -g current` | যুক্ত অ্যাকাউন্ট |
 | `gits reset` | `gits -g reset` | আগের সেটিংস ফেরান |
 | `gits setting` | `gits -s` | সেটিংস |
@@ -173,7 +165,11 @@ gits current
 
 পাসওয়ার্ড বা SSH প্রোফাইলের জন্য `gits 1 -r` রিপোজিটরি পড়ার অনুমতিসহ API টোকেন চায়। ইনপুট দেখা যায় না। অনুরোধ সফল হলে Git Credential Manager এই প্রোফাইলের টোকেনটি Git পাসওয়ার্ড বা SSH কী থেকে আলাদা করে সংরক্ষণ করে। পরের বার একই টোকেন ব্যবহার করা হয়। সার্ভার সংরক্ষিত টোকেন প্রত্যাখ্যান করলে নতুন টোকেন দিন বা ফিরে যেতে `Esc` চাপুন। Gitblit-এর RPC API, HTTP Basic দিয়ে অ্যাকাউন্টের পাসওয়ার্ড ব্যবহার করে।
 
-টোকেন ও ব্রাউজার প্রোফাইলে লগইনের তথ্য পুনরায় ব্যবহার করা হয়। `gits 1 -r --ask-token` সংরক্ষিত তথ্য না বদলে একবারের জন্য অস্থায়ী টোকেন ব্যবহার করে। Gitee-এর ক্ষেত্রে একই অ্যাকাউন্টের [ব্যক্তিগত টোকেন](https://gitee.com/profile/personal_access_tokens) ব্যবহার করুন।
+টোকেন ও ব্রাউজার প্রোফাইলে লগইনের তথ্য পুনরায় ব্যবহার করা হয়। `gits 1 -r --ask-token` সংরক্ষিত তথ্য না বদলে একবারের জন্য অস্থায়ী টোকেন ব্যবহার করে। Gitee টোকেন নিজে দিলে একই অ্যাকাউন্টের [ব্যক্তিগত টোকেন](https://gitee.com/profile/personal_access_tokens) ব্যবহার করুন।
+
+বিদ্যমান পরিচয়পত্র বা পুরোনো যৌথ প্রোফাইলে ব্যক্তিগত টোকেন সংরক্ষিত আছে নিশ্চিত হলেই `y` বাছুন। `gits 1 -r` অ্যাকাউন্ট মিলিয়ে সব পৃষ্ঠা পড়ার পর API-এর জন্য আলাদা কপি রাখে। অন্য টোকেন দিতে `n` বাছুন। `gits 1 -r --use-git-token` কপি না রেখে একবার টোকেন ব্যবহার করে। পাসওয়ার্ডের জন্য এই বিকল্প ব্যবহার করবেন না।
+
+GitHub-এর সূক্ষ্ম অনুমতির টোকেনে Metadata এবং ব্যক্তিগত রিপোজিটরি ক্লোনের জন্য Contents পড়ার অনুমতি প্রয়োজন। Gitee-তে অ্যাকাউন্ট ও রিপোজিটরি পড়ার অনুমতি দিন এবং দ্বি-স্তর যাচাইকরণ চালু থাকলে HTTPS-এ টোকেন ব্যবহার করুন। Gitea-তে `read:user` ও `read:repository` দরকার। `read:organization` দিয়ে সংগঠন চেনা যায়।
 
 ```sh
 gits 1 -r
@@ -214,16 +210,22 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-1. **অ্যাকাউন্টের পাসওয়ার্ড** (ডিফল্ট) · `--mode password`
+1. **অ্যাকাউন্টের পাসওয়ার্ড** · `--mode password`
 2. **SSH ব্যক্তিগত কী** · `--mode ssh`
 3. **টোকেন** · `--mode token`
 4. **ব্রাউজারে লগইন** · `--mode browser`
+
+GitHub, Gitee ও Gitea-তে `--mode existing` দিয়ে বিদ্যমান Git ক্রেডেনশিয়াল হেল্পার ব্যবহার করুন। GitHub.com-এ পাসওয়ার্ডের জায়গায় এটি ১ নম্বর বিকল্প, ডিফল্ট টোকেন (৩)। Gitee ও Gitea-তে এটি ৫ নম্বর বিকল্প।
 
 সার্ভার অনুমতি দিলেই কেবল পাসওয়ার্ড ব্যবহার করুন। পুরোনো পাসওয়ার্ড বা টোকেনের মিলিত বিকল্পকে পাসওয়ার্ড হিসেবে গণ্য করা হয়। Git ও API-এর জন্য একই টোকেন ব্যবহার করতে `gits -u 1 --mode token --login` চালান।
 
 প্ল্যাটফর্মের পর হোস্টিং বিকল্প থাকলে সেটি বাছুন। শুধু নিজস্ব সার্ভারের জন্য ঠিকানা লাগবে। ব্রাউজারে অনুমোদনের পর কমিটের নাম ও ইমেল নিশ্চিত করুন। ইমেল না পেলে নিজে লিখুন। Esc দিয়ে বাতিল করুন। সময়সীমা পাঁচ মিনিট।
 
 GitHub, GitLab, Bitbucket ও Azure DevOps-এ ব্রাউজারে লগইন করতে [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) (GCM) ব্যবহৃত হয়। নিজস্ব সার্ভারে OAuth সেট করতে হতে পারে। পাসওয়ার্ড বা টোকেনের জন্য GCM ও সিস্টেমের লগইন তথ্যভাণ্ডার লাগে। Linux-এ Secret Service প্রয়োজন। OpenSSH বিদ্যমান ব্যক্তিগত কী-এর পাথ নেয়।
+
+**Gitee.com**-এ প্রবেশ করতে `gits add --provider gitee --mode browser` চালান। ব্যক্তিগত টোকেন তৈরি বা Git OAuth কনফিগার করার প্রয়োজন নেই।
+
+[git-switch অনুমোদন পরিষেবা](https://github.com/FischelChern/git-switch/blob/main/services/gitee-oauth/README.md) অনুমোদন কোডের বিনিময়ে টোকেন নিয়ে CLI-তে পাঠায়। এটি `user_info` ও `projects` অনুমতি চায়। Gitee-তে প্রকল্প দেখা, তৈরি ও হালনাগাদের অনুমতি `projects`-এর অন্তর্ভুক্ত। সংগ্রহস্থলের তালিকা দেখানোর সময় শুধু তথ্য পড়া হয়।
 
 নিজস্ব সার্ভারের জন্য আগে URL লিখুন, যেমন `https://git.example.org:8443/git`। অন্য SSH পোর্টের জন্য `ssh://git.example.org:2222` দিন। অন্য সেবায় ব্রাউজার লগইনের জন্য সার্ভারের সমর্থন ও [GCM OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) সেটিং প্রয়োজন।
 

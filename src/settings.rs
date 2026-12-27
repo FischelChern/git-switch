@@ -3,7 +3,7 @@ use crate::{
     i18n::{self, t, LANGUAGES},
     menu,
     profile::{self, config_dir, home, Accounts},
-    VERSION,
+    ui, VERSION,
 };
 use anyhow::{anyhow, bail, ensure, Result};
 use reqwest::{blocking::Client, redirect::Policy};
@@ -33,7 +33,7 @@ fn language(code: Option<&str>) -> Result<bool> {
                 format!("{marker} {prefix}{name}")
             })
             .collect::<Vec<_>>();
-        let n = menu::choose(&titles, i18n::current())?;
+        let n = menu::choose(t("language"), &titles, i18n::current())?;
         if n == 0 {
             return Ok(false);
         }
@@ -43,10 +43,10 @@ fn language(code: Option<&str>) -> Result<bool> {
     profile::locked(&config_dir().join("settings.json"), |tmp| {
         Ok(fs::write(tmp, json!({"language":code}).to_string())?)
     })?;
-    println!(
-        "{}",
-        i18n::format_message(&i18n::messages(index)["language_saved"], &[name.into()])
-    );
+    ui::success(i18n::format_message(
+        &i18n::messages(index)["language_saved"],
+        &[name.into()],
+    ));
     Ok(true)
 }
 
@@ -134,7 +134,7 @@ exit $LASTEXITCODE"#;
             .env("GITS_INSTALLER", program)
             .env("GITS_ARGS", serde_json::to_string(&args)?)
             .spawn()?;
-        println!("{}", t("pending"));
+        ui::note(t("pending"));
     }
     #[cfg(not(windows))]
     {
@@ -147,15 +147,19 @@ exit $LASTEXITCODE"#;
             "{}",
             t("manager_error")
         );
-        println!("{}", t("uninstalled"));
+        ui::success(t("uninstalled"));
     }
     Ok(())
 }
 fn uninstall() -> Result<bool> {
-    println!("{}", t("uninstall_note"));
+    ui::note(t("uninstall_note"));
     let mut initial = 0;
     loop {
-        let n = menu::choose(&[t("keep").into(), t("purge").into()], initial)?;
+        let n = menu::choose(
+            t("uninstall"),
+            &[t("keep").into(), t("purge").into()],
+            initial,
+        )?;
         match confirm_uninstall(n) {
             Err(err) if err.is::<crate::input::Back>() => initial = n - 1,
             result => return result,
@@ -180,7 +184,7 @@ fn confirm_uninstall(n: usize) -> Result<bool> {
         })?;
         crate::projects::clear()?;
         profile::remove(&config_dir().join("settings.json"))?;
-        println!("{}", t("purged"));
+        ui::success(t("purged"));
     } else {
         consent(t("keep"), false)?;
     }
@@ -345,14 +349,16 @@ fn replace(manager: Installation, bytes: &[u8], release: &Release) -> Result<()>
     Ok(())
 }
 fn update() -> Result<()> {
-    println!("git-switch {VERSION}  ·  https://github.com/{REPO}/releases");
+    ui::note(format!(
+        "git-switch {VERSION}  ·  https://github.com/{REPO}/releases"
+    ));
     let http = client()?;
     let Some(data) = latest(&http)? else {
-        println!("{}", t("no_release"));
+        ui::note(t("no_release"));
         return Ok(());
     };
     let Some(info) = release(&data)? else {
-        println!("{}", t("up_to_date"));
+        ui::success(t("up_to_date"));
         return Ok(());
     };
     let manager = installation()?;
@@ -365,20 +371,26 @@ fn update() -> Result<()> {
     let mut bytes = vec![];
     response.take(LIMIT + 1).read_to_end(&mut bytes)?;
     replace(manager, &bytes, &info)?;
-    println!("{}", t("updated"));
+    ui::success(t("updated"));
     Ok(())
 }
 
 pub fn run(args: &[String]) -> Result<()> {
     match args {
         [] => loop {
-            println!("git-switch {VERSION} (Rust)  ·  {}", t("settings"));
+            let title = format!("{}  ·  git-switch v{VERSION}", t("settings"));
+            if !menu::interactive() {
+                ui::output(format_args!(
+                    "git-switch {VERSION} (Rust)  ·  {}",
+                    t("settings")
+                ))?;
+            }
             let options = [
                 t("language").into(),
                 t("update").into(),
                 t("uninstall").into(),
             ];
-            let done = match menu::choose(&options, 0)? {
+            let done = match menu::choose(&title, &options, 0)? {
                 1 => language(None)?,
                 2 => match update() {
                     Err(err) if err.is::<crate::input::Back>() => false,

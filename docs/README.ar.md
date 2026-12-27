@@ -4,9 +4,9 @@
 
 اختر حساب Git لكل مستودع، وعيّن حسابًا افتراضيًا عامًا واستنسخ بالرقم. يشترك الأمران في ملفات الحسابات نفسها. يبقى `git switch` لتبديل الفروع.
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
-[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
 [English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
@@ -15,7 +15,7 @@
 [📥 التثبيت](#install) · [🚀 البدء](#quickstart) · [⌨️ الأوامر](#commands) · [👤 الحسابات](#accounts) · [📚 المستودعات](#repositories) · [🔐 المصادقة](#authentication) · [⚙️ الإعدادات](#settings) · [🛠️ التطوير](#development)
 
 > [!NOTE]
-> بدءًا من [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2)، يمكنك اختيار كلمة مرور أو مفتاح SSH أو رمز وصول أو تسجيل الدخول عبر المتصفح. إذا لزم رمز API منفصل، فسيُحفظ لهذا الحساب بعد أول استعلام ناجح. استخدم `--ask-token` لاستعلام واحد من دون حفظ الرمز.
+> يتيح لك [v1.2.0](https://github.com/FischelChern/git-switch/releases/tag/v1.2.0) تسجيل الدخول إلى Gitee.com عبر المتصفح أو إعادة استخدام بيانات اعتماد Git في GitHub وGitee وGitea. استخدم `--ask-token` لاستعلام واحد دون حفظ الرمز.
 
 <a name="install"></a>
 
@@ -42,7 +42,7 @@ gits -v
 تُحمّل جلسات تسجيل الدخول والجلسات التفاعلية في Bash مجلد أوامر npm. تبقى الأولوية لأي نسخة أقدم تظهر قبله في PATH. تحقّق من المسارات باستخدام `type -a gits git-switch` في Bash أو Zsh أو `Get-Command gits, git-switch -All` في PowerShell.
 
 > [!TIP]
-> إذا انتهت مهلة التنزيل من GitHub وكنت قد ضبطت `HTTPS_PROXY`، استخدم [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration) عند التثبيت على Node.js 22.21.x أو 24 فما بعده. في npm 11.21 أضف [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) للسماح بتشغيل برنامج تثبيت هذه الحزمة مرة واحدة فقط.
+> يستخدم المثبّت `HTTPS_PROXY` ويراعي `NO_PROXY` تلقائيًا في [Node.js 22.x بدءًا من 22.21 وفي الإصدار 24 وما بعده](https://nodejs.org/en/learn/http/enterprise-network-configuration). لتعطيل الوكيل التلقائي اضبط `NODE_USE_ENV_PROXY=0`. تتصل الإصدارات الأقدم مباشرةً. في npm 11.21 أضف [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts) للسماح بتشغيل برنامج تثبيت هذه الحزمة مرة واحدة فقط.
 >
 > يحاول برنامج التثبيت التنزيل حتى ثلاث مرات عند حدوث خطأ مؤقت في الشبكة. إذا فشل تنزيل معلومات الإصدار أو الملف التنفيذي، فتحقّق من الاتصال وإعدادات الوكيل. يتوقف التثبيت فورًا إذا لم يتطابق المجموع الاختباري أو الإصدار.
 
@@ -66,15 +66,6 @@ npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/mai
 | Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
 
 طابق الملف مع [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS). سمّه `git-switch` أو `git-switch.exe` على Windows. امنحه صلاحية التنفيذ على macOS وLinux وضعه في مجلد ضمن PATH. انسخ الملف باسم `gits` أو `gits.exe` للأمر المختصر. للتحديث أو الإزالة استبدل الملفين أو احذفهما يدويًا.
-
-### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
-
-إذا كان لديك حق الوصول إلى GitHub Packages، فسجّل الدخول باسم مستخدم GitHub ورمز وصول شخصي كلاسيكي بصلاحية [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry). أدخل الرمز عند طلب كلمة المرور فقط. هذا الدخول منفصل عن حسابات Git.
-
-```sh
-npm login --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
-```
 
 ### 🦀 البناء من المصدر
 
@@ -137,6 +128,7 @@ gits current
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | استنساخ حسب الرقم في آخر قائمة |
 | `gits 1 clone URL` | `gits 1 -c URL` | استنساخ وربط الحساب |
 | `gits 1 -r --ask-token` | — | طلب رمز API لهذه القائمة فقط دون حفظه |
+| `gits 1 -r --use-git-token` | — | أكّد أن بيانات اعتماد Git هي رمز واستخدمه مرة واحدة دون حفظ نسخة |
 | `gits current` | `gits -g current` | الحساب المرتبط |
 | `gits reset` | `gits -g reset` | استعادة الإعدادات السابقة |
 | `gits setting` | `gits -s` | الإعدادات |
@@ -173,7 +165,11 @@ gits current
 
 عند استخدام كلمة مرور أو SSH، يطلب `gits 1 -r` رمز API يتيح قراءة المستودعات ويخفي ما تكتبه. بعد نجاح الاستعلام، يحفظ Git Credential Manager الرمز لهذا الحساب بشكل منفصل عن كلمة مرور Git أو مفتاح SSH. يُستخدم الرمز تلقائيًا في الاستعلامات التالية. إذا رفض الخادم الرمز المحفوظ، فأدخل رمزًا جديدًا أو اضغط `Esc` للرجوع. تستخدم واجهة RPC في Gitblit كلمة مرور الحساب عبر HTTP Basic.
 
-تُعيد حسابات الرمز والمتصفح استخدام بيانات تسجيل الدخول. يستخدم `gits 1 -r --ask-token` رمزًا مؤقتًا لاستعلام واحد دون تغيير البيانات المحفوظة. في Gitee، استخدم [رمز وصول شخصيًا](https://gitee.com/profile/personal_access_tokens) من الحساب نفسه.
+تُعيد حسابات الرمز والمتصفح استخدام بيانات تسجيل الدخول. يستخدم `gits 1 -r --ask-token` رمزًا مؤقتًا لاستعلام واحد دون تغيير البيانات المحفوظة. عند إدخال رمز Gitee يدويًا، استخدم [رمز وصول شخصيًا](https://gitee.com/profile/personal_access_tokens) من الحساب نفسه.
+
+مع بيانات الاعتماد الحالية أو الملف القديم المدمج، اختر `y` فقط إذا تأكدت أن المحفوظ رمز وصول شخصي. يتحقق `gits 1 -r` من الحساب ويحفظ نسخة منفصلة لواجهة API بعد قراءة جميع الصفحات. اختر `n` لإدخال رمز آخر. يستخدم `gits 1 -r --use-git-token` الرمز مرة واحدة دون حفظ نسخة. لا تستخدم هذا الخيار مع كلمة مرور.
+
+تحتاج رموز GitHub الدقيقة إلى قراءة Metadata وإلى قراءة Contents لاستنساخ المستودعات الخاصة. في Gitee امنح إذن قراءة الحساب والمستودعات واستخدم رمزاً لاتصالات HTTPS عند تفعيل المصادقة الثنائية. تتطلب Gitea صلاحيتي `read:user` و`read:repository` وتساعد `read:organization` في تمييز المؤسسات.
 
 ```sh
 gits 1 -r
@@ -214,16 +210,22 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-1. **كلمة مرور الحساب** (الافتراضي) · `--mode password`
+1. **كلمة مرور الحساب** · `--mode password`
 2. **مفتاح SSH خاص** · `--mode ssh`
 3. **رمز وصول** · `--mode token`
 4. **الدخول بالمتصفح** · `--mode browser`
+
+تدعم GitHub وGitee وGitea الخيار `--mode existing` لاستخدام مساعد بيانات اعتماد Git الحالي. في GitHub.com يحل محل كلمة المرور في الخيار 1 ويكون الرمز (3) هو الافتراضي. في Gitee وGitea رقمه 5.
 
 استخدم كلمة المرور فقط إذا كان الخادم يدعمها. تُعامل الحسابات القديمة التي جمعت بين كلمة المرور والرمز كحسابات بكلمة مرور. لاستخدام رمز واحد مع Git وواجهة API، نفّذ `gits -u 1 --mode token --login`.
 
 اختر المنصة ونوع الاستضافة إن توفر. الخادم الخاص وحده يحتاج إلى عنوان. بعد التفويض في المتصفح أكّد اسم صاحب التغيير وبريده أو أدخل البريد إن لم يتوفر. اضغط Esc للإلغاء. تنتهي المهلة بعد خمس دقائق.
 
 يستخدم تسجيل الدخول بالمتصفح [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md) ‏(GCM) على GitHub وGitLab وBitbucket وAzure DevOps. قد يتطلب الخادم الخاص إعداد OAuth. تحتاج كلمات المرور والرموز إلى GCM ومخزن بيانات النظام، مع Secret Service على Linux. يستخدم OpenSSH مسار المفتاح الخاص الموجود.
+
+للدخول إلى **Gitee.com** استخدم `gits add --provider gitee --mode browser`. لا يحتاج المستخدم إلى رمز شخصي أو إعداد Git OAuth.
+
+تستبدل [خدمة تفويض git-switch](https://github.com/FischelChern/git-switch/blob/main/services/gitee-oauth/README.md) رمز التفويض برموز الوصول والتحديث وترسلها إلى أداة سطر الأوامر. تطلب الخدمة صلاحيتي `user_info` و`projects`. يجمع Gitee عرض المشاريع وإنشاءها وتحديثها ضمن `projects`. عند سرد المستودعات تكتفي الأداة بقراءة البيانات.
 
 للخادم الخاص أدخل العنوان أولًا مثل `https://git.example.org:8443/git`. لمنفذ SSH مخصص استخدم `ssh://git.example.org:2222`. تتطلب الخدمات الأخرى خادمًا متوافقًا وإعداد [OAuth العام في GCM](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md) للدخول عبر المتصفح.
 

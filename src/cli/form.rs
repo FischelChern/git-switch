@@ -5,7 +5,7 @@ use crate::{
     input::Back,
     menu,
     profile::{self, Profile},
-    remote, yes,
+    remote, ui, yes,
 };
 use anyhow::{ensure, Result};
 
@@ -107,8 +107,14 @@ impl<'a> Form<'a> {
         options: &[(&str, &str)],
         default: &str,
     ) -> Result<String> {
+        let mut title = t(prompt).to_string();
+        if menu::interactive() && self.position > 0 {
+            if let Some(&("platform", ref provider)) = self.answers.first() {
+                title = format!("{}  /  {title}", super::platform(provider));
+            }
+        }
         self.answer(prompt, |previous| {
-            Ok(pick(prompt, options, previous.unwrap_or(default))?.to_owned())
+            Ok(pick(&title, options, previous.unwrap_or(default))?.to_owned())
         })
     }
 
@@ -135,8 +141,8 @@ impl<'a> Form<'a> {
                 let value = ask(t(prompt), Some(default.unwrap_or_default()))?;
                 match validate(key, &value) {
                     Ok(()) if !value.is_empty() || key == "--note" => return Ok(value),
-                    Ok(()) => eprintln!("{}", t("required")),
-                    Err(err) => eprintln!("{err}"),
+                    Ok(()) => ui::warning(t("required")),
+                    Err(err) => ui::warning(err),
                 }
             }
         })
@@ -174,14 +180,18 @@ impl<'a> Form<'a> {
         Ok(())
     }
 
-    pub fn login(&self, profile: &Profile, required: bool) -> Result<()> {
-        if let Some(login) = &self.authorization {
-            login.grant.store(profile)
-        } else if required {
-            auth::login(profile)
-        } else {
-            Ok(())
+    pub fn login(&mut self, profile: &Profile, required: bool) -> Result<Option<auth::Grant>> {
+        if profile.gitee_oauth {
+            let grant = self.authorization.take().map(|login| login.grant);
+            ensure!(!required || grant.is_some(), "{}", t("gitee_failed"));
+            return Ok(grant);
         }
+        if let Some(login) = &self.authorization {
+            login.grant.store(profile)?;
+        } else if required {
+            auth::login(profile)?;
+        }
+        Ok(None)
     }
 
     pub fn collect<T>(&mut self, mut read: impl FnMut(&mut Self) -> Result<T>) -> Result<T> {

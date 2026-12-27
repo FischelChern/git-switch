@@ -1,14 +1,15 @@
 mod form;
+mod help;
 
 use self::form::Form;
 use crate::{
     ask, auth, catalog, consent,
     git::{clone_repo, Repo},
-    i18n::{t, LANGUAGES},
+    i18n::t,
     input::Back,
     menu,
     profile::{self, Accounts, Profile, MODES, PLATFORMS},
-    remote, settings, yes, VERSION,
+    projects, remote, settings, ui, yes, VERSION,
 };
 use anyhow::{anyhow, ensure, Result};
 use std::{
@@ -16,65 +17,7 @@ use std::{
     env,
     io::{self, IsTerminal},
 };
-use unicode_width::UnicodeWidthStr;
 
-fn help(action: &str) {
-    println!("git-switch {VERSION} (Rust)  ·  gits  ·  -h / --help / help");
-    for (cmd, label) in [
-        ("gits", "select_id"),
-        ("gits add / -a", "add"),
-        ("gits list / -l [ID]", "list"),
-        ("gits get / -g", "get"),
-        ("gits 2 [--remote upstream]", "switch"),
-        ("gits -g 3", "global"),
-        ("gits 2 clone / -c <URL> [DIR]", "clone"),
-        ("gits 4 repo list / -r / -r -l", "repo_list"),
-        ("gits 4 repo clone 1 / -r -c 1", "clone_index"),
-        ("gits 4 -r --ask-token", "api_once"),
-        ("gits update 2 / -u 2", "edit"),
-        ("gits del / -d [ID]", "delete"),
-        ("gits [-g] current", "binding"),
-        ("gits [-g] reset", "reset"),
-        ("gits setting / -s", "settings"),
-        ("gits -s language [CODE]", "language"),
-        ("gits -s update", "update"),
-        ("gits -s uninstall", "uninstall"),
-        ("gits -v / --version", "version"),
-    ] {
-        println!("  {cmd:<33} {}", t(label));
-    }
-    println!("\ngits -l  ·  {}", t("account_keys"));
-    println!("{}", t("help_note"));
-    if matches!(action, "add" | "update" | "-a" | "-u") {
-        println!("{}", t("defaults"));
-        println!("--name  --email  --account  --note  --host  --org  --login (update)");
-        println!("--mode {}  --key  --ssh-user", MODES.map(|m| m.0).join("|"));
-        println!("--provider {}", PLATFORMS.map(|p| p.0).join("|"));
-    }
-    if matches!(action, "-s" | "setting" | "settings") {
-        println!("CODE  {}", LANGUAGES.map(|l| l.0).join("  "));
-    }
-}
-fn aligned(rows: Vec<Vec<String>>) -> Vec<String> {
-    let mut lines = vec![];
-    let widths: Vec<_> = (0..rows[0].len())
-        .map(|i| rows.iter().map(|row| row[i].width()).max().unwrap())
-        .collect();
-    for row in rows {
-        let mut line = String::new();
-        for (value, width) in row.iter().zip(&widths) {
-            line.push_str(value);
-            line.push_str(&" ".repeat(width - value.width() + 2));
-        }
-        lines.push(line.trim_end().to_owned());
-    }
-    lines
-}
-pub(crate) fn table(rows: Vec<Vec<String>>) {
-    for line in aligned(rows) {
-        println!("{line}");
-    }
-}
 pub(crate) fn platform(provider: &str) -> &'static str {
     PLATFORMS
         .iter()
@@ -96,6 +39,9 @@ fn account(p: &Profile) -> &str {
         &p.account
     }
 }
+// 窄屏先折叠备注和提交名，始终保留登录账号。
+const ACCOUNT_COLLAPSE: &[usize] = &[3, 1, 0];
+
 fn account_rows(db: &Accounts) -> Vec<Vec<String>> {
     let mut rows = vec![["platform", "name", "account", "note"]
         .map(|k| t(k).to_string())
@@ -119,16 +65,16 @@ fn account_rows(db: &Accounts) -> Vec<Vec<String>> {
     rows
 }
 
-fn print_numbered(mut rows: Vec<Vec<String>>) {
+fn print_numbered(mut rows: Vec<Vec<String>>) -> io::Result<()> {
     rows[0].insert(0, t("number").into());
     for (index, row) in rows[1..].iter_mut().enumerate() {
         row.insert(0, (index + 1).to_string());
     }
-    table(rows);
+    ui::output(ui::table(rows).join("\n"))
 }
 
-fn details(p: &Profile, ordinal: usize) -> Vec<String> {
-    let mut lines = vec![String::new(), format!("{}  #{}", t("details"), ordinal)];
+fn details(p: &Profile, ordinal: usize, projects: &[projects::Project]) -> Vec<String> {
+    let mut lines = vec![ui::section(&format!("{}  #{}", t("details"), ordinal))];
     let fields = [
         ("platform", label(p)),
         ("account", account(p)),
@@ -145,29 +91,42 @@ fn details(p: &Profile, ordinal: usize) -> Vec<String> {
         ("host", &p.host),
         ("note", if p.note.is_empty() { "—" } else { &p.note }),
     ];
-    lines.extend(aligned(
-        fields
-            .into_iter()
-            .map(|(k, v)| vec![t(k).to_string(), v.to_string()])
-            .collect(),
-    ));
-    if let Some(d) = &p.discovery {
-        lines.push(format!(
-            "{}  {}",
-            t("helper"),
-            if d.helper.is_empty() {
-                "—"
-            } else {
-                &d.helper
-            }
-        ));
+    let mut fields = fields
+        .into_iter()
+        .map(|(k, v)| vec![t(k).to_string(), v.to_string()])
+        .collect::<Vec<_>>();
+    let helper = p.discovery.as_ref().map(|d| {
+        if d.helper.is_empty() {
+            "—"
+        } else {
+            d.helper.as_str()
+        }
+    });
+    if let Some(value) = helper.filter(|_| ui::tty()) {
+        fields.push(vec![t("helper").into(), value.into()]);
+    }
+    lines.extend(ui::fields(fields));
+    if let Some(value) = helper.filter(|_| !ui::tty()) {
+        lines.push(format!("{}  {value}", t("helper")));
     }
     if p.pending() {
-        lines.push(tr!("finish_import", ordinal));
+        let tip = tr!("finish_import", ordinal);
+        if ui::tty() {
+            lines.extend(
+                ui::wrap(&tip, ui::size().0.saturating_sub(4))
+                    .into_iter()
+                    .map(|line| format!("    {line}")),
+            );
+        } else {
+            lines.push(tip);
+        }
     }
-    let projects = crate::projects::for_profile(p);
     lines.push(String::new());
-    lines.push(format!("{}  ({})", t("projects"), projects.len()));
+    lines.push(ui::section(&format!(
+        "{}  ({})",
+        t("projects"),
+        projects.len()
+    )));
     if !projects.is_empty() {
         let mut rows = vec![["repo_name", "location", "scope"]
             .map(|k| t(k).to_string())
@@ -185,7 +144,7 @@ fn details(p: &Profile, ordinal: usize) -> Vec<String> {
                 t(item.scope).to_string(),
             ]);
         }
-        lines.extend(aligned(rows));
+        lines.extend(ui::table(rows));
     }
     lines
 }
@@ -193,13 +152,14 @@ fn details(p: &Profile, ordinal: usize) -> Vec<String> {
 fn browse(db: &mut Accounts) -> Result<()> {
     let mut index = 0;
     while !db.profiles.is_empty() {
-        let rows = aligned(account_rows(db));
-        println!("  {}  {}", t("number"), rows[0]);
-        let result = match menu::select(&rows[1..], index, true)? {
+        let rows = account_rows(db);
+        let result = match menu::table(t("accounts"), &rows, index, true, ACCOUNT_COLLAPSE)? {
             menu::Action::Back => break,
             menu::Action::Open(i) => {
                 index = i;
-                menu::show_detail(|| details(&db.profiles[i], i + 1))?;
+                let profile = &db.profiles[i];
+                let projects = projects::for_profile(profile);
+                menu::show_detail(|| details(profile, i + 1, &projects))?;
                 continue;
             }
             menu::Action::Edit(i) => {
@@ -217,7 +177,7 @@ fn browse(db: &mut Accounts) -> Result<()> {
         }
         index = index.min(db.profiles.len().saturating_sub(1));
         if db.profiles.is_empty() {
-            println!("{}", t("empty"));
+            ui::note(t("empty"));
         }
     }
     Ok(())
@@ -226,23 +186,30 @@ fn select(db: &Accounts, initial: usize) -> Result<usize> {
     ensure!(!db.profiles.is_empty(), "{}", t("empty"));
     let rows = account_rows(db);
     if !menu::interactive() {
-        print_numbered(rows);
+        print_numbered(rows)?;
         return number(&ask(t("select_id"), None)?);
     }
-    let rows = aligned(rows);
-    println!("  {}  {}", t("number"), rows[0]);
-    let choice = menu::choose(&rows[1..], initial)?;
-    ensure!(choice != 0, Back);
-    Ok(choice)
+    let menu::Action::Open(index) =
+        menu::table(t("select_id"), &rows, initial, false, ACCOUNT_COLLAPSE)?
+    else {
+        return Err(anyhow!(Back));
+    };
+    let profile = &db.profiles[index];
+    ui::note(format!(
+        "#{}  {}  ·  {}",
+        index + 1,
+        label(profile),
+        account(profile)
+    ));
+    Ok(index + 1)
 }
 fn repos(p: &Profile, ordinal: usize, items: Vec<catalog::Info>) -> Result<()> {
-    println!(
-        "{}  {} @ {}  ·  {}",
-        ordinal,
+    ui::note(format!(
+        "{ordinal}  {} @ {}  ·  {}",
         p.account,
         p.host,
         tr!("repo_count", items.len())
-    );
+    ));
     if items.is_empty() {
         return Ok(());
     }
@@ -250,7 +217,9 @@ fn repos(p: &Profile, ordinal: usize, items: Vec<catalog::Info>) -> Result<()> {
         .map(|k| t(k).to_string())
         .to_vec()];
     for item in &items {
-        let name = if matches!(item.owner, "personal" | "collaborator") {
+        let name = if item.owner == "personal"
+            || (item.owner == "collaborator" && !profile::supports_existing(&p.provider))
+        {
             item.name.rsplit('/').next().unwrap()
         } else {
             &item.name
@@ -262,28 +231,26 @@ fn repos(p: &Profile, ordinal: usize, items: Vec<catalog::Info>) -> Result<()> {
         ]);
     }
     if !menu::interactive() {
-        print_numbered(rows);
-        println!("{}", tr!("clone_first", ordinal));
+        print_numbered(rows)?;
+        ui::output(tr!("clone_first", ordinal))?;
         return Ok(());
     }
-    let rows = aligned(rows);
+    let title = format!("{}  ·  {} @ {}", t("repositories"), p.account, p.host);
     let mut initial = 0;
     loop {
-        println!("  {}  {}", t("number"), rows[0]);
-        let Some(index) = menu::choose(&rows[1..], initial)?.checked_sub(1) else {
+        let menu::Action::Open(index) = menu::table(&title, &rows, initial, false, &[0, 1])? else {
             break;
         };
         initial = index;
         let item = &items[index];
         let url = catalog::lookup(p, ordinal, index + 1)?;
-        println!(
-            "\n{}  {}  {}  {}\n{}",
-            t("repo_name"),
+        ui::note(format!(
+            "{}  ·  {}  ·  {}",
             item.name,
             t(item.owner),
-            t(item.visibility),
-            url
-        );
+            t(item.visibility)
+        ));
+        ui::note(&url);
         match yes(t("clone_now")) {
             Err(err) if err.is::<Back>() => continue,
             Ok(true) => match clone_repo(p, &url, None, false) {
@@ -306,28 +273,40 @@ fn number(value: &str) -> Result<usize> {
 }
 fn pick<'a>(prompt: &str, options: &[(&'a str, &str)], default: &str) -> Result<&'a str> {
     if menu::interactive() {
-        println!("{}", t(prompt));
         let titles = options.iter().map(|x| x.1.to_owned()).collect::<Vec<_>>();
         let initial = options.iter().position(|o| o.0 == default).unwrap_or(0);
-        let n = menu::choose(&titles, initial)?;
+        let n = menu::choose(prompt, &titles, initial)?;
         ensure!(n != 0, Back);
         return Ok(options[n - 1].0);
     }
     for (i, (_, label)) in options.iter().enumerate() {
-        println!("  {:>2}. {label}", i + 1);
+        ui::output(format_args!("  {:>2}. {label}", i + 1))?;
     }
     let d = options
         .iter()
         .position(|item| item.0 == default)
         .unwrap_or(0)
         + 1;
-    let index = number(&ask(t(prompt), Some(&d.to_string()))?)?;
+    let index = number(&ask(prompt, Some(&d.to_string()))?)?;
     options
         .get(index - 1)
         .map(|x| x.0)
         .ok_or_else(|| anyhow!("{}", t("menu_number")))
 }
 type Options = BTreeMap<String, String>;
+
+fn auth_choices(provider: &str, github_cloud: bool) -> Vec<(&'static str, &'static str)> {
+    let mut modes = MODES.map(|(key, label)| (key, t(label))).to_vec();
+    let existing = ("existing", t("existing"));
+    if github_cloud {
+        // 保留 SSH、令牌和浏览器授权原有的编号。
+        modes[0] = existing;
+    } else if profile::supports_existing(provider) {
+        modes.push(existing);
+    }
+    modes
+}
+
 fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile> {
     let opts = form.opts;
     let interactive = opts.is_empty();
@@ -386,28 +365,40 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
     } else {
         opts.get("--host").cloned()
     };
-    let modes = MODES.map(|(key, label)| (key, t(label)));
-    if let Some(mode) = opts.get("--mode") {
-        ensure!(modes.iter().any(|m| m.0 == mode), "{}", t("bad_mode"));
-    }
+    let address = provided
+        .as_deref()
+        .or(default.as_deref())
+        .unwrap_or(official);
+    let github_cloud = (provider == "github" || provider.is_empty())
+        && remote::server(address, "token").is_ok_and(|(_, host)| host == "github.com");
+    let preferred = if github_cloud { "token" } else { MODES[0].0 };
     let mut mode = opts
         .get("--mode")
         .cloned()
         .or_else(|| {
             old.map(|p| match p.mode.as_str() {
                 "existing" if p.protocol == "ssh" => "ssh".into(),
-                "existing" if interactive || opts.contains_key("--login") => MODES[0].0.into(),
+                "existing"
+                    if !profile::supports_existing(&provider)
+                        && (interactive || opts.contains_key("--login")) =>
+                {
+                    preferred.into()
+                }
                 _ => p.mode.clone(),
             })
         })
-        .unwrap_or_else(|| MODES[0].0.into());
+        .unwrap_or_else(|| preferred.into());
     if interactive {
+        let mut modes = auth_choices(&provider, github_cloud);
+        if provider == "gitee"
+            && remote::connection(address, "browser", custom)
+                .is_ok_and(|(_, host, base)| profile::gitee_cloud(&provider, &host, &base))
+        {
+            if let Some((_, label)) = modes.iter_mut().find(|m| m.0 == "browser") {
+                *label = t("gitee_oauth");
+            }
+        }
         mode = form.pick("auth_method", &modes, &mode)?;
-    }
-    if matches!(mode.as_str(), "password" | "token")
-        && (old.is_none_or(|p| p.mode != mode) || opts.contains_key("--login"))
-    {
-        auth::require_manager()?;
     }
     let raw = if let Some(url) = provided {
         url
@@ -440,6 +431,40 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
         .into();
     }
     let host = remote::normalize(&host, &provider, &mode);
+    let same_login = old.is_some_and(|p| {
+        p.mode == mode
+            && p.host == host
+            && p.provider == provider
+            && p.protocol == protocol
+            && p.web_base == web_base
+            && opts.get("--account").is_none_or(|a| *a == p.account)
+    });
+    if mode == "password" && provider == "github" && host == "github.com" {
+        ensure!(
+            same_login
+                && !interactive
+                && !opts.contains_key("--login")
+                && !opts.contains_key("--mode"),
+            "{}",
+            t("github_password")
+        );
+    }
+    if mode == "existing" {
+        ensure!(
+            !opts.contains_key("--login")
+                && (profile::supports_existing(&provider)
+                    || (same_login && !opts.contains_key("--mode"))),
+            "{}",
+            t("bad_mode")
+        );
+    } else {
+        ensure!(MODES.iter().any(|m| m.0 == mode), "{}", t("bad_mode"));
+    }
+    if matches!(mode.as_str(), "password" | "token")
+        && (!same_login || opts.contains_key("--login"))
+    {
+        auth::require_manager()?;
+    }
     let org = if provider == "azure" && mode == "browser" {
         form.field(
             "--org",
@@ -449,19 +474,41 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
     } else {
         String::new()
     };
-    if mode == "browser"
-        && !opts.contains_key("--account")
-        && (old.is_none()
-            || interactive
-            || opts.contains_key("--login")
-            || old.is_some_and(|p| p.mode != "browser" || p.host != host || p.provider != provider))
-    {
+    let native = mode == "browser" && profile::gitee_cloud(&provider, &host, &web_base);
+    let new_browser =
+        old.is_none_or(|p| p.mode != "browser" || p.host != host || p.provider != provider);
+    let reauthorize = interactive || opts.contains_key("--login");
+    let authorize = if native {
+        !same_login
+            || reauthorize
+            || (opts.contains_key("--mode") && old.is_some_and(|p| !p.gitee_oauth))
+    } else {
+        !opts.contains_key("--account") && (new_browser || reauthorize)
+    };
+    if mode == "browser" && authorize {
+        let expected = if native {
+            if let Some(account) = opts.get("--account") {
+                profile::validate_account(account)?;
+            }
+            opts.get("--account")
+                .cloned()
+                .or_else(|| {
+                    prior
+                        .filter(|p| p.host == host && p.web_base.is_empty())
+                        .map(|p| p.account.clone())
+                })
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         let mut p = Profile {
+            legacy_auth: false,
+            gitee_oauth: native,
             api_scopes: Default::default(),
             discovery: None,
             web_base,
             id,
-            account: String::new(),
+            account: expected,
             name: String::new(),
             email: String::new(),
             note: String::new(),
@@ -474,7 +521,11 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
             ssh_user: "git".into(),
         };
         form.authorize(&mut p)?;
-        let same = old.filter(|old| old.account == p.account && old.host == p.host);
+        let same = old.filter(|old| {
+            old.host == p.host
+                && (old.account == p.account
+                    || (native && old.matches_login(&p.account, Some(&p.email))))
+        });
         p.name = form.field(
             "--name",
             "commit_name",
@@ -493,13 +544,24 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
         p.validate()?;
         return Ok(p);
     }
-    let account = form.field("--account", "account", old.map(|p| p.account.as_str()))?;
+    let account = form.field(
+        "--account",
+        "account",
+        old.map(|p| p.account.as_str()).filter(|s| !s.is_empty()),
+    )?;
     let name = form.field(
         "--name",
         "commit_name",
-        Some(old.map_or(&account, |p| &p.name)),
+        Some(
+            old.filter(|p| !p.name.is_empty())
+                .map_or(&account, |p| &p.name),
+        ),
     )?;
-    let email = form.field("--email", "email", old.map(|p| p.email.as_str()))?;
+    let email = form.field(
+        "--email",
+        "email",
+        old.map(|p| p.email.as_str()).filter(|s| !s.is_empty()),
+    )?;
     let mut note = form.field("--note", "note_prompt", Some(old.map_or("", |p| &p.note)))?;
     if note == "-" {
         note.clear();
@@ -534,6 +596,8 @@ fn build(form: &mut Form<'_>, id: u64, old: Option<&Profile>) -> Result<Profile>
         )?;
     }
     let p = Profile {
+        legacy_auth: false,
+        gitee_oauth: same_login && old.is_some_and(|p| p.gitee_oauth),
         api_scopes: Default::default(),
         discovery: None,
         web_base,
@@ -571,18 +635,20 @@ fn save(db: &mut Accounts, selected: Option<usize>, opts: &Options) -> Result<()
             };
             item.validate()
         })?;
-        println!("{} {}", t("saved"), ordinal);
+        ui::success(format!("{} {ordinal}", t("saved")));
         return Ok(());
     }
     if opts.is_empty() {
-        println!(
-            "{}  ·  {ordinal}  {}",
-            t(if old.is_some() { "edit" } else { "add" }),
-            t("defaults")
-        );
+        let title = t(if old.is_some() { "edit" } else { "add" });
+        if menu::interactive() {
+            println!("{}", ui::section(&format!("{title}  #{ordinal}")));
+            ui::note(t("defaults"));
+        } else {
+            ui::output(format_args!("{title}  ·  {ordinal}  {}", t("defaults")))?;
+        }
     }
-    let (p, changed) = Form::new(opts).collect(|form| {
-        let p = build(form, internal_id, old.as_ref())?;
+    let (p, changed, grant) = Form::new(opts).collect(|form| {
+        let mut p = build(form, internal_id, old.as_ref())?;
         if p.protocol == "http" {
             form.consent("http_warning")?;
         }
@@ -598,11 +664,40 @@ fn save(db: &mut Accounts, selected: Option<usize>, opts: &Options) -> Result<()
             || (opts.is_empty()
                 && matches!(p.mode.as_str(), "password" | "token")
                 && form.replace_secret(&p.mode)?);
-        form.login(&p, login)?;
-        Ok((p, changed))
+        let grant = form.login(&p, login)?;
+        p.legacy_auth =
+            !login && !opts.contains_key("--mode") && old.as_ref().is_some_and(|o| o.legacy_auth);
+        Ok((p, changed, grant))
     })?;
     let cleanup = old.as_ref().filter(|o| changed && o.has_credentials());
-    db.change(|db| {
+    persist_profile(db, &p, changed, grant)?;
+    if old
+        .as_ref()
+        .is_some_and(|o| changed || o.key != p.key || o.ssh_user != p.ssh_user)
+    {
+        profile::remove(&p.cache())?;
+    }
+    if let Some(o) = cleanup {
+        auth::erase(o).map_err(|_| anyhow!("{}", t("cleanup_failed")))?;
+    }
+    ui::success(format!(
+        "{} {ordinal}  {} · {} @ {}",
+        t("saved"),
+        p.name,
+        p.account,
+        p.host
+    ));
+    ui::note(tr!("apply_hint", ordinal));
+    Ok(())
+}
+fn persist_profile(
+    db: &mut Accounts,
+    p: &Profile,
+    changed: bool,
+    grant: Option<auth::Grant>,
+) -> Result<()> {
+    let mut new_grant = None;
+    let result = db.change(|db| {
         if let Some(entry) = db.profiles.iter_mut().find(|x| x.id == p.id) {
             let discovery = entry.discovery.take();
             let scopes = std::mem::take(&mut entry.api_scopes);
@@ -618,28 +713,26 @@ fn save(db: &mut Accounts, selected: Option<usize>, opts: &Options) -> Result<()
                 .checked_add(1)
                 .ok_or_else(|| anyhow!("{}", t("bad_id")))?;
         }
+        // 档案版本和编号通过并发检查后，才能覆盖对应的原生授权。
+        if let Some(grant) = grant {
+            grant.store(p)?;
+            if changed {
+                new_grant = Some(grant);
+            }
+        }
         Ok(())
-    })?;
-    if old
-        .as_ref()
-        .is_some_and(|o| changed || o.key != p.key || o.ssh_user != p.ssh_user)
-    {
-        profile::remove(&p.cache())?;
+    });
+    if let Err(err) = result {
+        if let Some(grant) = new_grant {
+            if grant.rollback_new(p).is_err() {
+                ui::warning(t("helper_error"));
+            }
+        }
+        return Err(err);
     }
-    if let Some(o) = cleanup {
-        auth::erase(o).map_err(|_| anyhow!("{}", t("cleanup_failed")))?;
-    }
-    println!(
-        "{} {}  {} · {} @ {}",
-        t("saved"),
-        ordinal,
-        p.name,
-        p.account,
-        p.host
-    );
-    println!("{}", tr!("apply_hint", ordinal));
     Ok(())
 }
+
 fn delete_prompt(p: &Profile, ordinal: usize) -> String {
     let scope = t(if p.has_credentials() {
         "managed_scope"
@@ -660,7 +753,7 @@ fn delete_prompt(p: &Profile, ordinal: usize) -> String {
 }
 
 fn confirm_list_delete(db: &mut Accounts, ordinal: usize) -> Result<()> {
-    println!("{}", delete_prompt(db.by_number(ordinal)?, ordinal));
+    ui::caution(delete_prompt(db.by_number(ordinal)?, ordinal));
     let reply = crate::line(&format!("{} [y/N]", t("continue")))?;
     if reply.eq_ignore_ascii_case("y") {
         delete(db, ordinal, true)?;
@@ -677,7 +770,7 @@ fn delete(db: &mut Accounts, ordinal: usize, skip: bool) -> Result<()> {
         db.profiles.remove(ordinal - 1);
         Ok(())
     })?;
-    println!("{}", tr!("deleted", ordinal));
+    ui::success(tr!("deleted", ordinal));
     Ok(())
 }
 
@@ -706,7 +799,7 @@ fn parse(action: &str, args: Vec<String>) -> Result<(Vec<String>, Options)> {
             "--org" => (matches!(action, "add" | "update" | "repo-list"), false),
             "--login" => (action == "update", true),
             "--api-port" => (action == "repo-list", false),
-            "--ask-token" => (action == "repo-list", true),
+            "--ask-token" | "--use-git-token" => (action == "repo-list", true),
             "--remote" => (action == "use", false),
             "-y" | "--yes" => (
                 matches!(action, "use" | "clone" | "repo-clone" | "reset" | "del"),
@@ -780,8 +873,11 @@ fn normalize(args: &mut Vec<String>) -> String {
     .into()
 }
 pub fn run(mut args: Vec<String>) -> Result<()> {
+    if first(&args) == "__gitee-credential" {
+        return auth::gitee::credential(&args[1..]);
+    }
     if matches!(first(&args), "-v" | "-V" | "--version") {
-        println!("git-switch {VERSION} (Rust)");
+        ui::output(format_args!("git-switch {VERSION} (Rust)"))?;
         return Ok(());
     }
     if first(&args) == "help" {
@@ -789,14 +885,14 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
         args.push("--help".into());
     }
     if args.iter().any(|s| matches!(s.as_str(), "-h" | "--help")) {
-        help(first(&args));
+        help::show(first(&args))?;
         return Ok(());
     }
     if args.len() == 1 && matches!(first(&args), "get" | "-g" | "--global") {
         let mut db = Accounts::load()?;
         crate::projects::import(&mut db)?;
         if !db.profiles.is_empty() {
-            print_numbered(account_rows(&db));
+            print_numbered(account_rows(&db))?;
         }
         return Ok(());
     }
@@ -838,13 +934,18 @@ pub fn run(mut args: Vec<String>) -> Result<()> {
     {
         if let Some(value) = rest.first() {
             let ordinal = number(value)?;
-            println!("{}", details(db.by_number(ordinal)?, ordinal).join("\n"));
+            let profile = db.by_number(ordinal)?;
+            let projects = projects::for_profile(profile);
+            if !ui::tty() {
+                ui::output("")?;
+            }
+            ui::output(details(profile, ordinal, &projects).join("\n"))?;
         } else if db.profiles.is_empty() {
-            println!("{}", t("empty"));
+            ui::note(t("empty"));
         } else if menu::interactive() {
             return browse(&mut db);
         } else {
-            print_numbered(account_rows(&db));
+            print_numbered(account_rows(&db))?;
         }
         return Ok(());
     }
@@ -896,6 +997,15 @@ fn operate(
     ensure!(!p.pending(), "{}", tr!("finish_import", ordinal));
     match action {
         "repo-list" => {
+            let request = match (
+                opts.contains_key("--ask-token"),
+                opts.contains_key("--use-git-token"),
+            ) {
+                (true, true) => return Err(bad()),
+                (true, false) => auth::TokenRequest::Ask,
+                (false, true) => auth::TokenRequest::UseGit,
+                _ => auth::TokenRequest::Default,
+            };
             let port = opts
                 .get("--api-port")
                 .map(|v| {
@@ -911,7 +1021,7 @@ fn operate(
                 if p.protocol == "http" || p.web_base.starts_with("http://") {
                     form.consent("http_warning")?;
                 }
-                catalog::refresh(p, &org, port, opts.contains_key("--ask-token"))
+                catalog::refresh(p, &org, port, request)
             })?;
             return repos(p, ordinal, items);
         }
@@ -926,9 +1036,9 @@ fn operate(
         _ => Repo::open(global)?.bind(p, opts.get("--remote").map(String::as_str), skip)?,
     }
     if global {
-        println!("{}", t("global_done"));
+        ui::success(t("global_done"));
     }
-    println!(
+    ui::success(format!(
         "{} {}  {} <{}>  ·  {} @ {}  ·  {}",
         t("bound"),
         ordinal,
@@ -937,13 +1047,13 @@ fn operate(
         p.account,
         p.host,
         p.mode_label()
-    );
+    ));
     if ["AUTHOR", "COMMITTER"].iter().any(|r| {
         ["NAME", "EMAIL"]
             .iter()
             .any(|k| env::var_os(format!("GIT_{r}_{k}")).is_some())
     }) {
-        println!("{}", t("env_identity"));
+        ui::caution(t("env_identity"));
     }
     Ok(())
 }

@@ -4,9 +4,9 @@
 
 为每个仓库单独设置提交姓名、邮箱和拉取推送账号，也能设置全局默认账号或按编号克隆。`git-switch` 和 `gits` 共用账号，Git 原有的 `git switch` 仍用于切换分支。
 
-[![CI](https://github.com/FischelChern/git-switch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/FischelChern/git-switch/actions/workflows/test.yml) [![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/FischelChern/git-switch?logo=github&color=2563eb)](https://github.com/FischelChern/git-switch/releases/latest) [![npm](https://img.shields.io/npm/v/@fischelchern/git-switch?logo=npm&color=cb3837)](https://www.npmjs.com/package/@fischelchern/git-switch) [![Rust](https://img.shields.io/badge/Rust-stable-73452d?logo=rust)](https://www.rust-lang.org/) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-16704a)](https://github.com/FischelChern/git-switch/blob/main/LICENSE)
 
-[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**📦 Packages**](https://github.com/users/FischelChern/packages?repo_name=git-switch) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
+[**🚀 Releases**](https://github.com/FischelChern/git-switch/releases) · [**npm**](https://www.npmjs.com/package/@fischelchern/git-switch) · [**SHA256SUMS**](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS)
 
 [English](https://github.com/FischelChern/git-switch/blob/main/README.md) · [简体中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-CN.md) · [繁體中文](https://github.com/FischelChern/git-switch/blob/main/docs/README.zh-TW.md) · [Français](https://github.com/FischelChern/git-switch/blob/main/docs/README.fr.md) · [Español](https://github.com/FischelChern/git-switch/blob/main/docs/README.es.md) · [हिन्दी](https://github.com/FischelChern/git-switch/blob/main/docs/README.hi.md) · [العربية](https://github.com/FischelChern/git-switch/blob/main/docs/README.ar.md) · [বাংলা](https://github.com/FischelChern/git-switch/blob/main/docs/README.bn.md) · [Português](https://github.com/FischelChern/git-switch/blob/main/docs/README.pt.md) · [Bahasa Indonesia](https://github.com/FischelChern/git-switch/blob/main/docs/README.id.md)
 
@@ -15,7 +15,7 @@
 [📥 安装](#install) · [🚀 快速上手](#quickstart) · [⌨️ 命令速查](#commands) · [👤 账号管理](#accounts) · [📚 仓库与克隆](#repositories) · [🔐 认证](#authentication) · [⚙️ 设置](#settings) · [🛠️ 开发](#development)
 
 > [!NOTE]
-> 从 [v1.1.2](https://github.com/FischelChern/git-switch/releases/tag/v1.1.2) 起，可选择账号密码、SSH 私钥、令牌或浏览器授权。需要单独的 API 令牌时，首次查询仓库成功后会自动保存到对应账号。只想临时使用一次，可加 `--ask-token`。
+> [v1.2.0](https://github.com/FischelChern/git-switch/releases/tag/v1.2.0) 支持 Gitee.com 网页授权，也能在 GitHub、Gitee 和 Gitea 复用已有 Git 凭证。只想临时查询一次仓库，可加 `--ask-token`，令牌不会保存。
 
 <a name="install"></a>
 
@@ -42,7 +42,7 @@ gits -v
 Bash 的登录终端和交互终端都会加载 npm 命令目录。若 PATH 中排在前面的目录有旧版，终端仍会优先使用旧版。版本不符时，在 Bash 或 Zsh 运行 `type -a gits git-switch`，在 PowerShell 运行 `Get-Command gits, git-switch -All`，查看命令的实际路径。
 
 > [!TIP]
-> 如果下载 GitHub 文件超时，且已设置 `HTTPS_PROXY`，可在 Node.js 22.21.x 或 24 及以上版本给安装命令设置 [`NODE_USE_ENV_PROXY=1`](https://nodejs.org/en/learn/http/enterprise-network-configuration)。npm 11.21 若提示安装脚本未授权，可给安装命令加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，仅本次允许该包执行脚本。
+> [Node.js 22 系列的 22.21 及以上版本、24 及以上版本](https://nodejs.org/en/learn/http/enterprise-network-configuration)会在安装时沿用 `HTTPS_PROXY` 和 `NO_PROXY`。设置 `NODE_USE_ENV_PROXY=0` 可关闭自动代理。旧版 Node.js 保持直连。npm 11.21 若提示安装脚本未授权，可给安装命令加上 [`--allow-scripts=@fischelchern/git-switch`](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)，仅本次允许该包执行脚本。
 >
 > 遇到临时网络故障，安装器最多尝试三次。若提示版本信息或原生程序下载失败，请检查网络和代理设置后再安装。校验值或版本不匹配时，安装会立即停止。
 
@@ -66,15 +66,6 @@ npm install -g https://github.com/FischelChern/git-switch/archive/refs/heads/mai
 | Windows | [Windows x64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-x86_64.exe) | [Windows ARM64](https://github.com/FischelChern/git-switch/releases/latest/download/git-switch-windows-aarch64.exe) |
 
 用 [`SHA256SUMS`](https://github.com/FischelChern/git-switch/releases/latest/download/SHA256SUMS) 核对文件。下载后改名为 `git-switch`，Windows 使用 `git-switch.exe`。macOS 和 Linux 需添加可执行权限。将文件放在 PATH 内的目录，再复制一份命名为 `gits` 或 `gits.exe` 即可使用短命令。手动安装的两个文件需自行替换或删除。
-
-### 🐙 [GitHub Packages](https://github.com/users/FischelChern/packages?repo_name=git-switch)
-
-已有 GitHub Packages 读取权限时可用此方式。登录时输入 GitHub 用户名，仅在密码提示中输入具备 [`read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) 权限的经典个人访问令牌。此登录独立于工具中的 Git 账号。
-
-```sh
-npm login --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install -g @fischelchern/git-switch@latest --registry=https://npm.pkg.github.com
-```
 
 ### 🦀 从源码构建
 
@@ -137,6 +128,7 @@ gits current
 | `gits 1 repo clone 2` | `gits 1 -r -c 2` | 按上次列表的编号克隆 |
 | `gits 1 clone URL` | `gits 1 -c URL` | 用指定账号克隆并绑定 |
 | `gits 1 -r --ask-token` | — | 仅本次查询仓库时输入 API Token，不保存 |
+| `gits 1 -r --use-git-token` | — | 确认已有 Git 凭证是令牌，仅本次用于 API，不另存 |
 | `gits current` | `gits -g current` | 当前绑定 |
 | `gits reset` | `gits -g reset` | 恢复绑定前的配置 |
 | `gits setting` | `gits -s` | 设置 |
@@ -173,7 +165,11 @@ gits current
 
 使用账号密码或 SSH 时，首次执行 `gits 1 -r` 会单独提示输入有仓库读取权限的 API 令牌，输入时不回显。查询成功后，Git Credential Manager 会把令牌按账号保存到系统凭证库，与 Git 密码和 SSH 私钥分开。下次查询自动复用。已保存的令牌被拒绝时，可输入新令牌或按 `Esc` 返回。Gitblit 的 RPC 接口使用账号密码进行 HTTP Basic 认证。
 
-令牌和浏览器授权模式直接复用登录凭证。`gits 1 -r --ask-token` 只在本次查询使用临时令牌，不覆盖已保存的凭证。使用 Gitee 时，请填写同一账号的[私人令牌](https://gitee.com/profile/personal_access_tokens)。
+令牌和浏览器授权模式直接复用登录凭证。`gits 1 -r --ask-token` 只在本次查询使用临时令牌，不覆盖已保存的凭证。只有手动提供 Gitee 令牌时，才需要填写同一账号的[私人令牌](https://gitee.com/profile/personal_access_tokens)。
+
+使用已有 Git 凭证或旧版混合档案时，只有确定保存的是私人令牌才选 `y`。`gits 1 -r` 会核对平台登录名，查完全部分页后再把令牌单独存入该账号的 API 凭证。选 `n` 可另填令牌。`gits 1 -r --use-git-token` 只复用一次，既不另存也不改原凭证。请勿对普通密码使用此参数。
+
+GitHub 细粒度令牌需要目标仓库的 Metadata 读取权限，克隆私库还需 Contents 读取权限。Gitee 的令牌模式需使用能读取账号和仓库的私人令牌，启用双因素认证后 HTTPS 拉取也要使用令牌。Gitea 需要 `read:user`、`read:repository`，可选 `read:organization` 用于区分组织和协作仓库。列表只包含令牌有权读取的仓库。
 
 ```sh
 gits 1 -r
@@ -214,16 +210,22 @@ gits 1 -c git@github.com:FischelChern/git-switch.git git-switch-ssh
 
 GitHub · Gitee · Gitea · GitLab · Bitbucket · Gitblit · SourceForge · Azure DevOps · GitCode · Forgejo
 
-1. **账号密码**（默认） · `--mode password`
+1. **账号密码** · `--mode password`
 2. **SSH 私钥** · `--mode ssh`
 3. **令牌** · `--mode token`
 4. **浏览器授权** · `--mode browser`
+
+GitHub.com、Gitee、Gitea 均支持 `--mode existing`，Git 操作沿用现有凭证助手。GitHub.com 的第 1 项是已有 Git 凭证，默认选择第 3 项令牌。Gitee、Gitea 的第 5 项是已有 Git 凭证。
 
 仅在服务器允许时使用账号密码。旧版“密码 / Token”档案默认按密码处理。要让 Git 和 API 共用一个令牌，执行 `gits -u 1 --mode token --login`。
 
 选择平台后，支持自建的平台会显示托管方式。官方托管自动使用默认地址，仅自建服务需要填写服务器。选浏览器授权后先登录，再确认自动填入的提交姓名和邮箱、填写备注。平台未提供邮箱时需手填。按 Esc 取消授权，等待超过 5 分钟会自动退出。
 
 GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)（GCM）完成。自建服务可能需要配置 OAuth。密码或 Token 登录也需 GCM 和系统凭证库，Linux 需 Secret Service。OpenSSH 只引用现有私钥路径。
+
+**Gitee.com 浏览器授权** 选第 4 项或运行 `gits add --provider gitee --mode browser`。在浏览器核对账号并同意授权，回到终端确认提交信息。用 `gits 1 -r` 查看仓库，`gits -u1 --login` 重新授权，请将 `1` 换成实际编号。正常登录和刷新无需创建私人令牌或配置 Git OAuth 参数。凭证由 GCM 保存。旧版通用 OAuth 档案可继续使用，显式重新授权时会切换到新流程。
+
+[git-switch 授权服务](https://github.com/FischelChern/git-switch/blob/main/services/gitee-oauth/README.md)负责用授权码换取令牌并交给本机 CLI。申请的权限为 `user_info` 和 `projects`。Gitee 将查看、创建和更新项目合并在 `projects` 中，列出仓库时只读取数据。
 
 官方托管自动使用平台地址。自建服务先填网址，再选认证方式。Web 地址可带端口和部署路径，如 `https://git.example.org:8443/git`。非标准 SSH 端口可填 `ssh://git.example.org:2222`。其他主机的浏览器授权需要服务端支持并配置 [GCM 通用 OAuth](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/generic-oauth.md)。缺少配置会停止授权，不会改用密码。
 
@@ -240,7 +242,7 @@ GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credent
 | 托管平台 | 参数 | 服务器 | 浏览器授权 |
 | --- | --- | --- | --- |
 | GitHub | github | github.com 或 [GitHub Enterprise Server](https://docs.github.com/en/enterprise-server@latest/admin/overview/about-github-enterprise-server) | GCM，企业实例依服务器设置 |
-| Gitee | gitee | gitee.com 或 [Gitee 私有化](https://next.gitee.com/professional) | 需实例支持并配置通用 OAuth |
+| Gitee | gitee | gitee.com 或 [Gitee 私有化](https://next.gitee.com/professional) | 官方站点使用原生 OAuth 和配套服务，自建需通用 OAuth |
 | Gitea | gitea | gitea.com 或自建域名 | 需实例支持并配置通用 OAuth |
 | GitLab | gitlab | gitlab.com 或自建域名 | 自建实例需配置 [gitLabDevClientId](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/gitlab.md) |
 | Bitbucket | bitbucket | bitbucket.org 或 Data Center | 云端内置，自建需兼容通用 OAuth |
@@ -254,7 +256,7 @@ GitHub、GitLab、Bitbucket、Azure DevOps 的浏览器授权通过 [Git Credent
 - **账号密码** 使用 `--mode password`。输入 Git 登录账号和密码。保存时不会发起远程读写。
 - **SSH** 使用 `--mode ssh`，仅引用已有私钥绝对路径，私钥口令由 OpenSSH 或 ssh-agent 处理。默认 SSH 用户为 `git`，Gitblit 和 SourceForge 默认使用登录账号，允许通过 `--ssh-user` 修改。匹配主机时使用 `ssh -F none`，绕开 SSH 配置中的额外私钥，依赖 Host 别名或跳板机时请留意。其他主机仍走普通 SSH。
 - **令牌** 使用 `--mode token`。请根据平台要求填写 Git 认证用户名和令牌。如果还需要查询仓库，请授予相应的 API 读取权限。
-- **浏览器** 使用 `--mode browser`，通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/environment.md) 授权。请在浏览器里核对选择的账号，GitLab 返回通用认证用户名 `oauth2`，工具无法从该字段核对实际用户。自建实例可能需要管理员配置 OAuth 应用。Azure DevOps 需提供 `--org`，例如 `--org contoso`。删除本地档案不会撤销服务端授权或清除操作系统共享的单点登录。
+- **浏览器** 使用 `--mode browser`，Gitee.com 由 git-switch 接收回调，其他平台通过 [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/environment.md) 授权。请在浏览器里核对选择的账号，GitLab 返回通用认证用户名 `oauth2`，工具无法从该字段核对实际用户。自建实例可能需要管理员配置 OAuth 应用。Azure DevOps 需提供 `--org`，例如 `--org contoso`。删除本地档案不会撤销服务端授权或清除操作系统共享的单点登录。
 
 </details>
 

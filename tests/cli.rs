@@ -137,19 +137,71 @@ impl Sandbox {
 }
 
 #[test]
-fn imported_credentials_are_not_a_fifth_sign_in_choice() {
+fn existing_credentials_are_selectable_only_on_the_three_supported_hosts() {
     let s = Sandbox::new();
-    s.add("alice");
+    for provider in ["github", "gitee", "gitea"] {
+        s.cli(&[
+            "add",
+            "--provider",
+            provider,
+            "--mode",
+            "existing",
+            "--account",
+            "alice",
+            "--email",
+            "a@b",
+        ]);
+    }
+    s.cli(&["-u1", "--mode", "existing"]);
     let before = fs::read(s.dir().join("git-switch/accounts.json")).unwrap();
-    s.fail(&["add", "--mode", "existing"]);
-    s.fail(&["-u1", "--mode", "existing"]);
+    s.fail(&[
+        "add",
+        "--provider",
+        "gitlab",
+        "--mode",
+        "existing",
+        "--account",
+        "alice",
+        "--email",
+        "a@b",
+    ]);
+    assert!(s
+        .fail(&["add", "--provider", "github", "--mode", "password"])
+        .contains("GitHub.com"));
+    s.fail(&["-u1", "--mode", "existing", "--login"]);
     s.fail(&["-u1", "--mode", "other"]);
+    s.fail(&["1", "-r", "--ask-token", "--use-git-token"]);
     assert!(s.cli(&["-l", "1"]).contains("alice"));
     assert_eq!(
         fs::read(s.dir().join("git-switch/accounts.json")).unwrap(),
         before
     );
 }
+#[test]
+fn display_commands_tolerate_a_closed_pipe() {
+    let s = Sandbox::new();
+    s.add("alice");
+    s.repo("https://github.com/alice/demo.git");
+    s.cli(&["1"]);
+    for args in [
+        &["--help"][..],
+        &["-l"],
+        &["-l", "1"],
+        &["current"],
+        &["--version"],
+    ] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let result = s.command(GITS).args(args).stdout(writer).output().unwrap();
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{args:?} {:?}: {}",
+            result.status,
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
+}
+
 #[test]
 fn both_commands_and_help_in_ten_languages() {
     let s = Sandbox::new();
@@ -160,7 +212,9 @@ fn both_commands_and_help_in_ten_languages() {
         s.cli(&["-s", "language", language]);
         let output = s.cli(&["help"]);
         let add = s.cli(&["add", "-h"]);
-        assert!(add.contains("--mode password|ssh|token|browser") && !add.contains("|existing"));
+        assert!(
+            add.contains("--mode password|ssh|token|browser") && add.contains("--mode existing")
+        );
         assert!(output.contains("gits -g 3"));
         assert!(output.contains("  U ") && output.contains("  D "));
         for exe in [GITS, FULL] {
@@ -669,6 +723,15 @@ fn auto_import_uses_host_helpers_deduplicates_and_keeps_notes() {
     };
     assert!(s.cli(&["-l", id("GitHub")]).contains("(2)"));
     assert!(s.fail(&["-g", id("Gitee")]).contains("gits -u"));
+    s.cli(&[
+        "-u",
+        id("Gitee"),
+        "--mode",
+        "existing",
+        "--account",
+        "alice",
+    ]);
+    assert!(s.cli(&["-l", id("Gitee")]).contains("已有 Git 凭证"));
     s.cli(&["-u", id("GitHub"), "--note", "manual note"]);
     s.cli(&["get"]);
     let updated = s.cli(&["-l"]);
@@ -699,15 +762,24 @@ fn every_platform_has_fixed_numbers_and_correct_address_order() {
         );
         assert_eq!(output.contains("仓库服务器"), custom);
         for title in [
-            "1. 账号密码\n",
+            if id == 1 {
+                "1. 已有 Git 凭证"
+            } else {
+                "1. 账号密码\n"
+            },
             "2. SSH 私钥",
             "3. 令牌",
             "4. 浏览器授权",
-            "认证方式 [1]",
+            if id == 1 {
+                "认证方式 [3]"
+            } else {
+                "认证方式 [1]"
+            },
         ] {
             assert!(output.contains(title), "{id} {output}");
         }
-        assert!(!output.contains("已有 Git 凭证"));
+        assert_eq!(output.contains("已有 Git 凭证"), id <= 3);
+        assert_eq!(output.contains("账号密码"), id != 1);
         if hosted {
             let custom = s.invoke(
                 GITS,
@@ -722,9 +794,35 @@ fn every_platform_has_fixed_numbers_and_correct_address_order() {
     }
 }
 #[test]
+fn native_gitee_browser_option_is_limited_to_the_official_host() {
+    let s = Sandbox::new();
+    let official = s.invoke(GITS, &["-a"], "2\n1\n99\n", false);
+    assert!(official.contains("4. 浏览器授权 · Gitee OAuth"));
+    let alias = s.invoke(GITS, &["-a"], "2\n2\nhttps://gitee.com\n99\n", false);
+    assert!(alias.contains("4. 浏览器授权 · Gitee OAuth"));
+    let hosted = s.invoke(
+        GITS,
+        &["-a"],
+        "2\n2\nhttps://gitee.example.org\n99\n",
+        false,
+    );
+    assert!(!hosted.contains("Gitee OAuth") && hosted.contains("4. 浏览器授权"));
+    let err = s.fail(&[
+        "add",
+        "--provider",
+        "gitee",
+        "--mode",
+        "browser",
+        "--account",
+        "invalid/user",
+    ]);
+    assert!(!err.contains("oauthClientId") && !err.contains("正在通过浏览器"));
+    assert!(!s.dir().join("git-switch/accounts.json").exists());
+}
+#[test]
 fn generic_browser_auth_never_falls_back_to_a_password() {
     let s = Sandbox::new();
-    let out = s.invoke(GITS, &["-a"], "2\n1\n4\n", false);
+    let out = s.invoke(GITS, &["-a"], "2\n2\nhttps://gitee.example.org\n4\n", false);
     assert!(out.contains("oauthClientId") && !out.contains("账号 >"));
     assert!(!s.dir().join("git-switch/accounts.json").exists());
 }
@@ -762,4 +860,92 @@ if test "$1" = get; then echo username=alice; echo password=simulated; fi"#,
             .unwrap()
             .contains("simulated")
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn gitee_native_git_helper_returns_only_access_for_matching_account() {
+    let s = Sandbox::new();
+    let folder = s.dir().join("git-switch");
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("accounts.json");
+    let db = serde_json::json!({
+        "next_id": 8, "separate_auth":true, "gitee_oauth_ids":[7],
+        "profiles":[{"id":7, "name":"Alice", "account":"alice","email":"a@example.org",
+            "note":"","mode":"browser","provider":"gitee","host":"gitee.com","protocol":"https"}]
+    });
+    fs::write(&path, serde_json::to_vec(&db).unwrap()).unwrap();
+    s.executable("git-credential-manager",r#"cat >/dev/null
+test "$GCM_INTERACTIVE" = false || exit 1
+test "$GCM_PROVIDER" = generic || exit 1
+echo "$1" >> "$HOME/events"
+if test "$1" = get; then
+  echo username=alice
+  printf 'password={"access_token":"fixture-access","refresh_token":"fixture-refresh","expires_in":3600,"created_at":%s}\n' "$(date +%s)"
+fi"#);
+    s.repo("https://gitee.com/group/example.git");
+    s.cli(&["-u1", "--note", "new note"]);
+    assert!(!s.dir().join("events").exists());
+    s.cli(&["1"]);
+    let config = fs::read_to_string(s.dir().join(".git/config")).unwrap();
+    let accounts = fs::read_to_string(&path).unwrap();
+    assert!(accounts.contains("gitee_oauth_ids") && accounts.contains("new note"));
+    assert!(
+        config.contains("__gitee-credential 7") && config.contains("GCM_NAMESPACE=git-switch-")
+    );
+    for field in [
+        "fixture-access",
+        "fixture-refresh",
+        "oauthClientId",
+        "oauthTokenEndpoint",
+        "client_secret",
+    ] {
+        assert!(!accounts.contains(field) && !config.contains(field));
+    }
+    let out = s.invoke(
+        "git",
+        &["credential", "fill"],
+        "protocol=https\nhost=gitee.com\n\n",
+        true,
+    );
+    assert!(out.contains("username=alice") && out.contains("password=fixture-access"));
+    assert!(!out.contains("fixture-refresh"));
+    // 手工附加第二个助手，也不应在账号不匹配时回退。
+    s.git(&[
+        "config",
+        "--add",
+        "credential.https://gitee.com.helper",
+        "!echo password=fixture-fallback",
+    ]);
+    for input in [
+        "protocol=https\nhost=gitee.com\nusername=bob\n\n",
+        "protocol=https\nhost=other.example.org\n\n",
+        "protocol=http\nhost=gitee.com\n\n",
+    ] {
+        let out = s.invoke("git", &["credential", "fill"], input, false);
+        assert!(!out.contains("fixture-"));
+    }
+    let out = s.invoke(
+        GITS,
+        &["__gitee-credential", "7", "get"],
+        "protocol=https\nhost=gitee.com\n\n",
+        false,
+    );
+    assert!(!out.contains("fixture-") && out.contains("quit=true"));
+    let oversized = s.invoke(
+        GITS,
+        &["__gitee-credential", "7", "get"],
+        &"x".repeat(16_385),
+        false,
+    );
+    assert!(oversized.contains("quit=true"));
+    assert_eq!(fs::read_to_string(s.dir().join("events")).unwrap(), "get\n");
+    s.cli(&["-d1", "-y"]);
+    assert_eq!(
+        fs::read_to_string(s.dir().join("events")).unwrap(),
+        "get\nerase\n"
+    );
+    assert!(!fs::read_to_string(&path)
+        .unwrap()
+        .contains("gitee_oauth_ids"));
 }
